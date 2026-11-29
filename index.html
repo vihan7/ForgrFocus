@@ -2620,7 +2620,7 @@ function finish(success) {
       : `You completed ${completedLevelName}! `;
 
     const accountNudge = !currentUser && wi === 0 && li === 4
-      ? " Create a free account to save your stars and unlock World 2!"
+      ? " Create a free account to unlock World 2 and Worlds beyond!"
       : "";
     $("resultText").textContent =
       completionMessage +
@@ -2629,7 +2629,7 @@ function finish(success) {
 
     $("continue").textContent =
       !currentUser && wi === 0 && li === 4
-        ? "Save stars & unlock World 2 ➜"
+        ? "Unlock World 2 ➜"
         : hasNext() ? "Next level ➜" : "Campaign complete";
 
     $("status").textContent="Level cleared! Star rating saved.";
