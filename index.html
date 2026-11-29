@@ -1140,7 +1140,7 @@ async function loadCurrentUsername(user) {
   // Campaign progress loading is independent and should not hold the label hostage.
   if (!needsGoogleUsername) updateAccountUI();
 
-  await loadCampaignProgress(user);
+  await window.loadCampaignProgress(user);
   if (!currentUser || currentUser.id !== user.id) return;
   updateAccountUI();
   if (needsGoogleUsername) {
@@ -2121,6 +2121,9 @@ async function loadCampaignProgress(user) {
     campaignProgressLoadPromise = null;
   }
 }
+
+// The account/auth code lives outside this game IIFE, so expose the loader it calls.
+window.loadCampaignProgress = loadCampaignProgress;
 
 /* =========================================
    PLAYER STATS
