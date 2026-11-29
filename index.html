@@ -2619,12 +2619,18 @@ function finish(success) {
       ? `You completed ${worlds[wi].name} and finished all ${worlds[wi].levels.length} levels in this world! `
       : `You completed ${completedLevelName}! `;
 
+    const accountNudge = !currentUser && wi === 0 && li === 4
+      ? " Create a free account to save your stars and unlock World 2!"
+      : "";
     $("resultText").textContent =
       completionMessage +
-      `You earned ${stars} star(s), scored ${score}, and had ${Math.round(accuracy*100)}% accuracy. ${xpEarned ? "You earned " + xpEarned + " XP!" : "This level was already cleared, so no bonus XP this time."} Your total is ${save.xp} XP.`;
+      `You earned ${stars} star(s), scored ${score}, and had ${Math.round(accuracy*100)}% accuracy. ${xpEarned ? "You earned " + xpEarned + " XP!" : "This level was already cleared, so no bonus XP this time."} Your total is ${save.xp} XP.` +
+      accountNudge;
 
     $("continue").textContent =
-      hasNext() ? "Next level ➜" : "Campaign complete";
+      !currentUser && wi === 0 && li === 4
+        ? "Save stars & unlock World 2 ➜"
+        : hasNext() ? "Next level ➜" : "Campaign complete";
 
     $("status").textContent="Level cleared! Star rating saved.";
     $("status").className="status good";
@@ -2809,6 +2815,12 @@ $("resetProgress").onclick=()=>{
 ========================================= */
 
 render();
+
+// Guest visitors start playing immediately instead of landing on a menu.
+// A short delay allows the initial Supabase session check to settle.
+setTimeout(() => {
+  if (!active && wi === 0 && li === 0 && !currentUser) start();
+}, 1200);
 
 })(); // End game
 
