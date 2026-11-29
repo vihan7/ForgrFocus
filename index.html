@@ -2788,7 +2788,7 @@ function finish(success) {
       saveLeaderboardScore(score,globalLevel);
     }
 
-    $("challengeFriend").hidden = false;
+    $("challengeFriend").hidden = wi !== 0;
   $("challengeFriend").onclick = async () => {
     if (wi !== 0) {
       $("resultText").textContent += " Friend challenges are currently available for World 1 only.";
@@ -3034,8 +3034,14 @@ $("resetProgress").onclick=()=>{
 
 render();
 
-// New and returning visitors land on the level map. They start a level only
-// after selecting a level and pressing the Start level button.
+// A valid World 1 challenge link opens directly into its exact level for guests.
+if (incomingChallenge) {
+  setTimeout(() => {
+    if (!active && wi === 0 && li === incomingChallenge.levelIndex) start();
+  }, 0);
+}
+
+// New and returning visitors land on the level map unless they opened a valid challenge link.
 
 })(); // End game
 
