@@ -347,17 +347,59 @@ button:disabled {cursor:not-allowed}
 .modal p {margin:12px 0}
 .modal .actions {justify-content:center}
 
-.auth-panel {
+.auth-overlay {
+  position:fixed;
+  inset:0;
+  z-index:2000;
   display:none;
-  background:rgba(18,27,50,.95);
-  border:1px solid rgba(103,232,249,.35);
-  border-radius:22px;
-  padding:20px;
-  margin-bottom:20px;
+  place-items:center;
+  padding:18px;
+  overflow-y:auto;
+  background:rgba(4,8,20,.78);
+  backdrop-filter:blur(10px);
 }
-
-.auth-panel.show {display:block}
-.auth-panel h2 {margin-top:0}
+.auth-overlay.show {display:grid}
+.auth-panel {
+  display:block;
+  position:relative;
+  width:min(460px,100%);
+  max-height:min(90vh,820px);
+  overflow-y:auto;
+  margin:0;
+  padding:26px;
+  background:linear-gradient(155deg,#1a2948,#111b32);
+  border:1px solid rgba(103,232,249,.4);
+  border-radius:26px;
+  box-shadow:0 24px 80px rgba(0,0,0,.55),0 0 35px rgba(103,232,249,.08);
+  text-align:left;
+}
+.auth-panel h2 {margin:0}
+.auth-modal-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:8px;
+}
+.auth-close {
+  flex:0 0 auto;
+  width:38px;
+  height:38px;
+  padding:0;
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:50%;
+  background:#253554;
+  color:var(--text);
+  font-size:1.25rem;
+  cursor:pointer;
+}
+.auth-panel > p {margin:8px 0 16px}
+.auth-panel .actions {justify-content:flex-start}
+.auth-panel .auth-message {text-align:left}
+@media(max-width:480px) {
+  .auth-overlay {padding:10px;align-items:center}
+  .auth-panel {padding:20px;border-radius:22px;max-height:94vh}
+}
 
 .auth-panel input {
   display:block;
@@ -575,8 +617,12 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
   </div>
 </header>
 
-<section class="auth-panel" id="authPanel">
-  <h2>🔐 Player account</h2>
+<div class="auth-overlay" id="authOverlay" aria-hidden="true">
+<section class="auth-panel" id="authPanel" role="dialog" aria-modal="true" aria-labelledby="authDialogTitle">
+  <div class="auth-modal-heading">
+    <h2 id="authDialogTitle">🔐 Player account</h2>
+    <button class="auth-close" id="authCloseX" type="button" aria-label="Close sign-in window">×</button>
+  </div>
   <p>Sign in or create an account to unlock Worlds 2–5.</p>
 
   <button class="google-btn" id="googleBtn" type="button">
@@ -635,6 +681,7 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
   <div class="auth-message" id="authMessage" role="status"></div>
   </div>
 </section>
+</div>
 
 
 <section class="room-panel" id="multiplayerPanel" aria-label="Multiplayer panel">
@@ -901,18 +948,26 @@ const LAZAR_TOKEN_KEY = "focusforge-lazar-verification-token";
 const $ = id => document.getElementById(id);
 
 const authPanel = $("authPanel");
+const authOverlay = $("authOverlay");
 const authMessage = $("authMessage");
 
 function showAuth(message = "") {
-  authPanel.classList.add("show");
+  authOverlay.classList.add("show");
+  authOverlay.setAttribute("aria-hidden", "false");
   authMessage.textContent = message;
-  if (!$("googleUsernameSetup").hidden) $("googleUsernameChoice").focus();
-  else if (!$("emailAuthFields").hidden && !$("usernameInput").hidden) $("usernameInput").focus();
-  else $("googleBtn").focus();
+  document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => {
+    if (!$("googleUsernameSetup").hidden) $("googleUsernameChoice").focus();
+    else if (!$("emailAuthFields").hidden && !$("usernameInput").hidden) $("usernameInput").focus();
+    else $("googleBtn").focus();
+  });
 }
 
 function hideAuth() {
-  authPanel.classList.remove("show");
+  authOverlay.classList.remove("show");
+  authOverlay.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+  if (!$("showAuth").hidden) $("showAuth").focus();
 }
 
 function setLazarMode(enabled) {
@@ -1127,6 +1182,13 @@ async function checkSession() {
 
 $("showAuth").onclick = () => showAuth();
 $("hideAuth").onclick = hideAuth;
+$("authCloseX").onclick = hideAuth;
+authOverlay.addEventListener("click", event => {
+  if (event.target === authOverlay) hideAuth();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && authOverlay.classList.contains("show")) hideAuth();
+});
 $("emailAuthToggle").onclick = () => {
   const fields = $("emailAuthFields");
   fields.hidden = !fields.hidden;
