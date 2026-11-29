@@ -906,7 +906,8 @@ function showAuth(message = "") {
   authPanel.classList.add("show");
   authMessage.textContent = message;
   if (!$("googleUsernameSetup").hidden) $("googleUsernameChoice").focus();
-  else $("usernameInput").focus();
+  else if (!$("emailAuthFields").hidden && !$("usernameInput").hidden) $("usernameInput").focus();
+  else $("googleBtn").focus();
 }
 
 function hideAuth() {
@@ -2011,8 +2012,8 @@ async function loadCampaignProgress(user) {
   if (!currentUser || currentUser.id !== user.id) return;
 
   campaignProgressLoadPromise = (async () => {
-    // Merge guest progress during first account loading so signup preserves earned stars.
-    // Account-keyed local progress and cloud data are merged first.
+    // Merge guest progress when an account is loaded so a signup from the guest CTA keeps earned stars.
+    // This transfers guest progress on this browser to the account being loaded.
     let localProgress = {};
     try {
       const stored = JSON.parse(localStorage.getItem(campaignStorageKey(user)));
@@ -2921,6 +2922,7 @@ setTimeout(() => {
 
     room.resultsShown = true;
     room.matchStarted = false;
+    $("challengeFriend").hidden = true;
     window.focusForgeRoomWaitingForResults = false;
     window.focusForgeRoomResultsActive = true;
     $("resultIcon").textContent = place === 1 ? "🏆" : place === 2 ? "🥈" : place === 3 ? "🥉" : "🎖️";
