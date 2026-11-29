@@ -3,7 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FocusForge Quest</title>
+<title>FocusForge Quest – Free Online Focus &amp; Pattern Puzzle Game</title>
+<meta name="description" content="Play FocusForge Quest free in your browser. Find matching shapes, test your focus and speed, and progress through 25 increasingly challenging levels across five worlds.">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="FocusForge Quest – Free Online Focus &amp; Pattern Puzzle Game">
+<meta property="og:description" content="Jump into fast pattern challenges, progress through five worlds, and test your focus. Play free in your browser.">
+<meta property="og:url" content="https://focusforger.com/">
+<meta property="og:type" content="website">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -563,7 +569,7 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
       <span id="accountStatus">Playing as guest — World 1 is free.</span>
       <button class="btn secondary" id="showAuth">Sign in / Create account</button>
       <button class="btn primary" id="showMultiplayer" hidden>👥 Play Multiplayer</button>
-      <button class="btn secondary" id="viewLeaderboard" hidden>🏆 Leaderboard</button>
+      <button class="btn secondary" id="viewLeaderboard">🏆 Leaderboard</button>
       <button class="btn secondary" id="logoutBtn" hidden>Log out</button>
     </div>
   </div>
@@ -584,11 +590,13 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
     <button class="btn primary" id="saveGoogleUsernameBtn" type="button" style="margin-top:8px">Save username</button>
   </div>
 
-  <div class="auth-divider">OR USE EMAIL / LAZAR ACCOUNT</div>
-
-  <button class="btn secondary" id="lazarModeBtn" type="button">
-    🏫 Lazar Student
-  </button>
+  <button class="btn secondary" id="emailAuthToggle" type="button" aria-expanded="false">Continue with Email</button>
+  <div id="emailAuthFields" hidden>
+  <div class="auth-divider">EMAIL ACCOUNT OR LAZAR STUDENT</div>
+  <details style="margin:8px 0 14px">
+    <summary style="cursor:pointer;color:var(--muted)">Lazar student sign-in</summary>
+    <div style="padding-top:8px">
+    <button class="btn secondary" id="lazarModeBtn" type="button">🏫 Lazar Student</button>
 
   <div id="lazarVerifyBox" hidden>
     <p style="margin:12px 0 6px;">Lazar students: answer this question to create an account. No email needed.</p>
@@ -599,7 +607,8 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
     <button class="btn primary" id="verifyLazarBtn" type="button">
       Verify answer
     </button>
-  </div>
+    </div>
+  </details>
 
   <input id="emailInput" type="text"
     placeholder="Email address (or Lazar username to log in)" autocomplete="username">
@@ -623,6 +632,7 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
   </div>
 
   <div class="auth-message" id="authMessage" role="status"></div>
+  </div>
 </section>
 
 
@@ -790,6 +800,11 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
     <p id="tip">Check both the color and shape before tapping.</p>
   </section>
 
+  <section class="tip" id="gameDescription">
+    <h2>Play FocusForge Quest — a free browser puzzle game</h2>
+    <p>FocusForge Quest is a fast pattern-recognition challenge. Find matching shapes, avoid mistakes, and beat the clock through five worlds and 25 levels. Earn stars for performance, build XP, and take on tougher boards as you progress. World 1 is playable as a guest; an account unlocks campaign progression and multiplayer features.</p>
+  </section>
+
   <section class="tip">
     <h3>🛠️ Maker mission</h3>
     <p>
@@ -820,6 +835,7 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
     <p id="resultText"></p>
 
     <div class="actions">
+      <button class="btn secondary" id="challengeFriend" type="button">Challenge a Friend</button>
       <button class="btn primary" id="continue">Next level</button>
       <button class="btn secondary" id="close">Close</button>
     </div>
@@ -834,7 +850,7 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
     <h2>Global Leaderboard</h2>
     <p>See how you compare with other FocusForge players!</p>
 
-    <label class="anonymous-option">
+    <label class="anonymous-option" id="anonymousOption" hidden>
       <input type="checkbox" id="anonymousToggle">
       Show me as Anonymous Player
     </label>
@@ -955,7 +971,7 @@ function updateAccountUI() {
     $("showMultiplayer").hidden = true;
     $("multiplayerPanel").classList.remove("show");
     $("logoutBtn").hidden = true;
-    $("viewLeaderboard").hidden = true;
+    $("viewLeaderboard").hidden = false;
 
     // Restore the complete signed-out auth options. Google username setup
     // can hide the Lazar button while a Google account is being completed.
@@ -963,6 +979,10 @@ function updateAccountUI() {
     $("googleUsernameSetup").hidden = true;
     $("googleBtn").hidden = false;
     $("lazarModeBtn").hidden = false;
+    $("emailAuthFields").hidden = true;
+    $("emailAuthToggle").hidden = false;
+    $("emailAuthToggle").textContent = "Continue with Email";
+    $("emailAuthToggle").setAttribute("aria-expanded", "false");
     $("emailInput").hidden = false;
     $("usernameInput").hidden = false;
     $("passwordInput").hidden = false;
@@ -1105,6 +1125,13 @@ async function checkSession() {
 
 $("showAuth").onclick = () => showAuth();
 $("hideAuth").onclick = hideAuth;
+$("emailAuthToggle").onclick = () => {
+  const fields = $("emailAuthFields");
+  fields.hidden = !fields.hidden;
+  $("emailAuthToggle").setAttribute("aria-expanded", String(!fields.hidden));
+  $("emailAuthToggle").textContent = fields.hidden ? "Continue with Email" : "Hide Email Sign-in";
+  if (!fields.hidden) $("emailInput").focus();
+};
 $("showMultiplayer").onclick = () => {
   if (!currentUser) {
     showAuth("Sign in to play multiplayer.");
@@ -1601,19 +1628,14 @@ async function saveLeaderboardScore(score, levelNumber) {
 
 async function loadLeaderboard() {
 
-  if (!currentUser) {
-    showAuth("Please log in to view the leaderboard.");
-    return;
-  }
-
   $("leaderboardOverlay").classList.add("show");
   $("leaderboardList").textContent = "Loading leaderboard...";
   $("leaderboardStatus").textContent = "";
 
-  $("anonymousToggle").checked =
-    localStorage.getItem(
+  $("anonymousOption").hidden = !currentUser;
+  $("anonymousToggle").checked = currentUser ? localStorage.getItem(
       "focusforge-anonymous-" + currentUser.id
-    ) === "true";
+    ) === "true" : false;
 
   try {
 
@@ -1621,7 +1643,7 @@ async function loadLeaderboard() {
       .from("leaderboard_entries")
       .select("user_id,username,is_anonymous,best_score,best_level")
       .order("best_score", {ascending:false})
-      .limit(50);
+      .limit(10);
 
     if (error) throw error;
 
@@ -1674,7 +1696,7 @@ async function loadLeaderboard() {
 
       const name = player.is_anonymous
         ? "Anonymous Player"
-        : player.user_id === currentUser.id
+        : currentUser && player.user_id === currentUser.id
           ? "YOU"
           : (player.username || "Player");
 
@@ -1989,14 +2011,22 @@ async function loadCampaignProgress(user) {
   if (!currentUser || currentUser.id !== user.id) return;
 
   campaignProgressLoadPromise = (async () => {
-    // Never merge guest or another account's browser data into this account.
-    // Only this user's account-keyed cache and cloud row are trusted.
+    // Merge guest progress during first account loading so signup preserves earned stars.
+    // Account-keyed local progress and cloud data are merged first.
     let localProgress = {};
     try {
       const stored = JSON.parse(localStorage.getItem(campaignStorageKey(user)));
       if (stored && stored.cleared && stored.stars) localProgress = stored;
     } catch (storageError) {
       console.warn("Could not read this account's local campaign cache.", storageError);
+    }
+
+    let guestProgress = {};
+    try {
+      const guestStored = JSON.parse(localStorage.getItem(campaignStorageKey(null)));
+      if (guestStored && guestStored.cleared && guestStored.stars) guestProgress = guestStored;
+    } catch (guestStorageError) {
+      console.warn("Could not read guest campaign progress for transfer.", guestStorageError);
     }
 
     const { data, error } = await supabaseClient
@@ -2013,8 +2043,9 @@ async function loadCampaignProgress(user) {
 
     // Merge rather than replace: this preserves progress already on this device
     // and progress already stored in the player's account.
-    save = mergeCampaignProgress(localProgress, data?.progress || {});
+    save = mergeCampaignProgress(mergeCampaignProgress(localProgress, data?.progress || {}), guestProgress);
     campaignProgressUserId = user.id;
+    try { localStorage.removeItem(campaignStorageKey(null)); } catch (guestClearError) { console.warn("Guest campaign cleanup failed.", guestClearError); }
     persist();
     stats();
     render();
@@ -2608,7 +2639,20 @@ function finish(success) {
       saveLeaderboardScore(score,globalLevel);
     }
 
-    $("resultIcon").textContent =
+    $("challengeFriend").hidden = false;
+  $("challengeFriend").onclick = async () => {
+    const challengeText = "I scored " + score + " points in FocusForge Quest (World " + (wi + 1) + ", Level " + (li + 1) + ") with " + Math.round(accuracy * 100) + "% accuracy and " + stars + " star(s). Can you beat me? https://focusforger.com";
+    if (navigator.share) {
+      try { await navigator.share({ title: "Challenge a Friend — FocusForge Quest", text: challengeText }); }
+      catch (shareError) { if (shareError?.name !== "AbortError") console.warn("Share failed", shareError); }
+    } else if (navigator.clipboard?.writeText) {
+      try { await navigator.clipboard.writeText(challengeText); $("resultText").textContent += " Challenge text copied—send it to a friend!"; }
+      catch (copyError) { window.prompt("Copy this challenge:", challengeText); }
+    } else {
+      window.prompt("Copy this challenge:", challengeText);
+    }
+  };
+  $("resultIcon").textContent =
       stars===3 ? "🏆" : stars===2 ? "🌟" : "⭐";
 
     $("resultTitle").textContent = worldJustCompleted
