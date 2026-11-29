@@ -472,6 +472,24 @@ button:disabled {cursor:not-allowed}
   background:#526587;
 }
 
+.legal-consent {
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  margin:14px 0 16px;
+  padding:12px;
+  border:1px solid rgba(103,232,249,.25);
+  border-radius:12px;
+  background:rgba(8,16,32,.55);
+  color:var(--muted);
+  font-size:.82rem;
+  line-height:1.45;
+  text-align:left;
+}
+.legal-consent input {width:18px;height:18px;flex:0 0 auto;margin:2px 0 0;accent-color:#67e8f9}
+.legal-consent a,.footer-links a {color:var(--cyan)}
+.footer-links {display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+
 .auth-message {
   margin-top:10px;
   min-height:22px;
@@ -646,6 +664,11 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
     <button class="auth-close" id="authCloseX" type="button" aria-label="Close sign-in window">×</button>
   </div>
   <p>Sign in or create an account to unlock Worlds 2–5.</p>
+
+  <label class="legal-consent" for="legalConsent">
+    <input id="legalConsent" type="checkbox">
+    <span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms and Conditions</a> and acknowledge that I have read the <a href="/privacy/" target="_blank" rel="noopener">Privacy Notice</a>.</span>
+  </label>
 
   <button class="google-btn" id="googleBtn" type="button">
     <span class="google-icon">G</span>
@@ -891,11 +914,14 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
 </div>
 
 <footer>
-  Progress is saved in this browser on this device.
-  Improving your game score does not prove that everyday attention has improved.
+  Progress is saved in this browser on this device. Improving your game score does not prove that everyday attention has improved.
+  <nav class="footer-links" aria-label="Legal and contact links">
+    <a href="/terms/">Terms &amp; Conditions</a>
+    <a href="/privacy/">Privacy Notice</a>
+    <a href="mailto:support@focusforger.com">Contact Us</a>
+    <a href="/focus-games/">About focus games</a>
+  </nav>
 </footer>
-
-<p class="muted" style="margin-top:12px"><a href="/focus-games/" style="color:var(--cyan)">Learn about focus games and concentration challenges</a></p>
 
 </main>
 
@@ -974,6 +1000,16 @@ const $ = id => document.getElementById(id);
 const authPanel = $("authPanel");
 const authOverlay = $("authOverlay");
 const authMessage = $("authMessage");
+
+function requireLegalConsent() {
+  const checkbox = $("legalConsent");
+  if (checkbox && !checkbox.checked) {
+    authMessage.textContent = "Please check the box to agree to the Terms and Conditions and acknowledge the Privacy Notice before continuing.";
+    checkbox.focus();
+    return false;
+  }
+  return true;
+}
 
 function showAuth(message = "") {
   authOverlay.classList.add("show");
@@ -1248,6 +1284,7 @@ $("lazarModeBtn").onclick = () => {
 };
 
 $("verifyLazarBtn").onclick = async () => {
+  if (!requireLegalConsent()) return;
   const answer = $("lazarAnswerInput").value;
 
   if (!answer.trim()) {
@@ -1298,6 +1335,7 @@ $("verifyLazarBtn").onclick = async () => {
 
 $("googleBtn").onclick = async () => {
 
+  if (!requireLegalConsent()) return;
   const button = $("googleBtn");
 
   button.disabled = true;
@@ -1392,6 +1430,7 @@ $("saveGoogleUsernameBtn").onclick = async () => {
 ========================================= */
 
 $("signupBtn").onclick = async () => {
+  if (!requireLegalConsent()) return;
   const username = $("usernameInput").value.trim();
   const email = $("emailInput").value.trim();
   const password = $("passwordInput").value;
@@ -1522,6 +1561,7 @@ $("signupBtn").onclick = async () => {
 
 $("loginBtn").onclick = async () => {
 
+  if (!requireLegalConsent()) return;
   const loginId = $("emailInput").value.trim();
   const password = $("passwordInput").value;
   const isEmailLogin = loginId.includes("@");
@@ -2954,11 +2994,8 @@ $("resetProgress").onclick=()=>{
 
 render();
 
-// Guest visitors start playing immediately instead of landing on a menu.
-// A short delay allows the initial Supabase session check to settle.
-setTimeout(() => {
-  if (!active && wi === 0 && li === 0 && !currentUser) start();
-}, 1200);
+// New and returning visitors land on the level map. They start a level only
+// after selecting a level and pressing the Start level button.
 
 })(); // End game
 
