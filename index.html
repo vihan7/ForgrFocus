@@ -2043,8 +2043,19 @@ if (!Number.isFinite(save.xp)) {
 if (!save.xpLevels || typeof save.xpLevels !== "object") save.xpLevels = {};
 if (!Number.isFinite(save.best)) save.best = 0;
 
-let wi=
-    li=0,
+// Friend challenges are intentionally restricted to World 1, which guests can play.
+const incomingChallenge = (() => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("challenge") !== "1" || params.get("world") !== "1") return null;
+  const levelIndex = Number(params.get("level")) - 1;
+  const targetScore = Number(params.get("score"));
+  if (!Number.isInteger(levelIndex) || levelIndex < 0 || levelIndex >= worlds[0].levels.length) return null;
+  if (!Number.isSafeInteger(targetScore) || targetScore < 0 || targetScore > 1000000) return null;
+  return { worldIndex: 0, levelIndex, targetScore };
+})();
+
+let wi=0,
+    li=incomingChallenge ? incomingChallenge.levelIndex : 0,
     active=false,
     timer=null,
     sharedLevelDeadline=null,
@@ -2407,7 +2418,9 @@ function render() {
     `WORLD ${wi+1} · LEVEL ${li+1}`;
 
   $("missionTitle").textContent = level[0];
-  $("missionDesc").textContent = level[1];
+  $("missionDesc").textContent = incomingChallenge && wi === 0 && li === incomingChallenge.levelIndex
+    ? level[1] + " Friend challenge: beat " + incomingChallenge.targetScore.toLocaleString() + " points!"
+    : level[1];
   $("worldIcon").textContent = world.icon;
 
   $("tip").textContent = [
@@ -2435,7 +2448,9 @@ function render() {
     $("start").disabled = !unlocked(wi,li);
 
     $("start").textContent =
-      currentUser && cleared(wi,li) ? "↻ Replay level" : "▶ Start level";
+      incomingChallenge && wi === 0 && li === incomingChallenge.levelIndex
+        ? "▶ Beat the " + incomingChallenge.targetScore.toLocaleString() + " point challenge"
+        : currentUser && cleared(wi,li) ? "↻ Replay level" : "▶ Start level";
   }
 }
 
@@ -2775,12 +2790,28 @@ function finish(success) {
 
     $("challengeFriend").hidden = false;
   $("challengeFriend").onclick = async () => {
-    const challengeText = "I scored " + score + " points in FocusForge Quest (World " + (wi + 1) + ", Level " + (li + 1) + ") with " + Math.round(accuracy * 100) + "% accuracy and " + stars + " star(s). Can you beat me? https://focusforger.com";
+    if (wi !== 0) {
+      $("resultText").textContent += " Friend challenges are currently available for World 1 only.";
+      return;
+    }
+    const challengeUrl = new URL(window.location.origin + window.location.pathname);
+    challengeUrl.searchParams.set("challenge", "1");
+    challengeUrl.searchParams.set("world", "1");
+    challengeUrl.searchParams.set("level", String(li + 1));
+    challengeUrl.searchParams.set("score", String(Math.max(0, Math.floor(Number(score) || 0))));
+    const challengeText = "Can you beat my " + Math.max(0, Math.floor(Number(score) || 0)).toLocaleString() +
+      " score on World 1, Level " + (li + 1) + " in FocusForge Quest? Play as a guest: " + challengeUrl.toString();
     if (navigator.share) {
-      try { await navigator.share({ title: "Challenge a Friend — FocusForge Quest", text: challengeText }); }
-      catch (shareError) { if (shareError?.name !== "AbortError") console.warn("Share failed", shareError); }
+      try {
+        await navigator.share({ title: "Can you beat my FocusForge score?", text: challengeText, url: challengeUrl.toString() });
+      } catch (shareError) {
+        if (shareError?.name === "AbortError") return;
+        console.warn("Share failed; trying clipboard.", shareError);
+        try { await navigator.clipboard.writeText(challengeText); $("resultText").textContent += " Challenge link copied—send it to a friend!"; }
+        catch (copyError) { window.prompt("Copy this challenge:", challengeText); }
+      }
     } else if (navigator.clipboard?.writeText) {
-      try { await navigator.clipboard.writeText(challengeText); $("resultText").textContent += " Challenge text copied—send it to a friend!"; }
+      try { await navigator.clipboard.writeText(challengeText); $("resultText").textContent += " Challenge link copied—send it to a friend!"; }
       catch (copyError) { window.prompt("Copy this challenge:", challengeText); }
     } else {
       window.prompt("Copy this challenge:", challengeText);
@@ -2800,10 +2831,19 @@ function finish(success) {
     const accountNudge = !currentUser && wi === 0 && li === 4
       ? " Create a free account to unlock World 2 and Worlds beyond!"
       : "";
+    const challengeResult = incomingChallenge && wi === 0 && li === incomingChallenge.levelIndex
+      ? (score > incomingChallenge.targetScore
+          ? " You beat your friend's challenge by " + (score - incomingChallenge.targetScore).toLocaleString() + " points!"
+          : score === incomingChallenge.targetScore
+            ? " You tied the challenge score! Try again to beat it."
+            : " Your friend's score is still ahead by " + (incomingChallenge.targetScore - score).toLocaleString() + " points. Try again!")
+        + " Want to save your progress and keep competing? You can create an account after playing."
+      : "";
     $("resultText").textContent =
       completionMessage +
       `You earned ${stars} star(s), scored ${score}, and had ${Math.round(accuracy*100)}% accuracy. ${xpEarned ? "You earned " + xpEarned + " XP!" : "This level was already cleared, so no bonus XP this time."} Your total is ${save.xp} XP.` +
-      accountNudge;
+      accountNudge +
+      challengeResult;
 
     $("continue").textContent =
       !currentUser && wi === 0 && li === 4
