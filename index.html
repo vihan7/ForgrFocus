@@ -583,15 +583,6 @@ body.mission-mode .overlay {z-index:9999}
   .tile {min-height:60px;font-size:2rem}
 }
 
-/* LEVEL SKIP QUIZ */
-.skip-quiz-overlay{position:fixed;inset:0;z-index:3000;display:none;place-items:center;padding:16px;background:#050917dd;backdrop-filter:blur(8px)}
-.skip-quiz-overlay.show{display:grid}
-.skip-quiz-panel{width:min(520px,100%);background:#17223e;border:1px solid rgba(103,232,249,.4);border-radius:24px;padding:24px;box-shadow:0 20px 70px #0008}
-.skip-quiz-choices{display:grid;gap:9px;margin-top:14px}
-.skip-quiz-choice{padding:12px;border-radius:12px;border:1px solid #526587;background:#101a31;color:white;text-align:left;cursor:pointer;font-weight:750}
-.skip-quiz-choice:hover{border-color:var(--cyan);background:#223655}
-.skip-quiz-message{min-height:25px;margin-top:12px;color:var(--gold)}
-
 /* MULTIPLAYER ROOMS */
 .room-panel {
   display:none;
@@ -738,15 +729,7 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
 </div>
 
 
-<div class="skip-quiz-overlay" id="skipQuizOverlay" role="dialog" aria-modal="true" aria-labelledby="skipQuizTitle"><section class="skip-quiz-panel">
-<h2 id="skipQuizTitle">🧠 Level Skip Challenge</h2>
-<p>Answer all 5 questions correctly to skip ahead. A wrong answer restarts the test.</p>
-<div id="skipQuizProgress" class="eyebrow" style="margin-top:14px"></div>
-<h3 id="skipQuizQuestion" style="margin:12px 0"></h3>
-<div id="skipQuizChoices" class="skip-quiz-choices"></div>
-<div id="skipQuizMessage" class="skip-quiz-message" role="status"></div>
-<button class="btn secondary" id="skipQuizCancel" type="button">Cancel</button>
-</section></div><section class="room-panel" id="multiplayerPanel" aria-label="Multiplayer panel">
+<section class="room-panel" id="multiplayerPanel" aria-label="Multiplayer panel">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
     <h2>👥 Multiplayer Rooms</h2>
     <button class="btn secondary" id="hideMultiplayer" type="button">✕ Close</button>
@@ -2094,9 +2077,7 @@ const cleared = (w,l) => !!save.cleared[key(w,l)];
 const worldProgressUnlocked = w =>
   w >= 0 && w < worlds.length && (w===0 || cleared(w-1,worlds[w-1].levels.length-1));
 
-const skipAccess = new Set();
 const unlocked = (w,l) =>
-  skipAccess.has(key(w,l)) ||
   (w===0 && l===0 ? true :
   l>0 ? cleared(w,l-1) :
   cleared(w-1,worlds[w-1].levels.length-1));
@@ -2399,7 +2380,7 @@ function drawLevels() {
     const earned = currentUser ? (save.stars[key(wi,index)] || 0) : 0;
 
     button.innerHTML = `
-      ${unlocked(wi,index) ? index+1 : "🔒 TEST"}
+      ${index+1}
       <small>
         ${"★".repeat(earned)}
         ${currentUser ? "☆".repeat(3-earned) : "☆☆☆"}
@@ -2407,7 +2388,6 @@ function drawLevels() {
     `;
 
     button.onclick =()=>{
-      if (!unlocked(wi,index)) { openLevelSkipQuiz(wi,index); return; }
       li=index; stop(); exitMissionMode(); render();
     };
 
