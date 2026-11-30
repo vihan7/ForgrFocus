@@ -2416,33 +2416,10 @@ function drawLevels() {
   });
 }
 
-/* =========================================
-   /* LEVEL SKIP QUIZ: earn 5/5 correct to jump to a locked level. */
-const skipQuizQuestions=[
-{q:"What comes next? Circle, Triangle, Circle, Triangle, ?",choices:["Circle","Square","Triangle"],a:0,ex:"The pattern alternates circle and triangle."},
-{q:"Complete the number pattern: 3, 6, 9, 12, ?",choices:["14","15","16"],a:1,ex:"Each number increases by 3."},
-{q:"Which item is different? Square, Square, Circle, Square",choices:["Circle","Square","None"],a:0,ex:"Circle is the only shape that isn't a square."},
-{q:"If 4 blue tiles turn yellow, how many tiles remain?",choices:["2","4","8"],a:1,ex:"Changing color doesn't change the tile count."},
-{q:"What comes next? Triangle, Triangle, Circle, Triangle, Triangle, ?",choices:["Circle","Triangle","Square"],a:0,ex:"The repeating group is triangle, triangle, circle."}
-];
-let skipQuizWorld=0,skipQuizLevel=0,skipQuizIndex=0;
-function openLevelSkipQuiz(w,l){skipQuizWorld=w;skipQuizLevel=l;skipQuizIndex=0;$("skipQuizMessage").textContent="";$("skipQuizOverlay").classList.add("show");drawSkipQuizQuestion();}
-function closeLevelSkipQuiz(){$("skipQuizOverlay").classList.remove("show");}
-function drawSkipQuizQuestion(){
-const q=skipQuizQuestions[skipQuizIndex];$("skipQuizProgress").textContent="Question "+(skipQuizIndex+1)+" of 5";$("skipQuizQuestion").textContent=q.q;
-const box=$("skipQuizChoices");box.innerHTML="";
-q.choices.forEach((choice,i)=>{const b=document.createElement("button");b.className="skip-quiz-choice";b.type="button";b.textContent=String.fromCharCode(65+i)+". "+choice;b.onclick=()=>submitSkipQuizAnswer(i);box.appendChild(b);});
-}
-function submitSkipQuizAnswer(i){
-const q=skipQuizQuestions[skipQuizIndex];
-if(i!==q.a){$("skipQuizMessage").textContent="Incorrect. "+q.ex+" Restarting the test.";skipQuizIndex=0;setTimeout(()=>{if($("skipQuizOverlay").classList.contains("show"))drawSkipQuizQuestion();},1000);return;}
-skipQuizIndex++;
-if(skipQuizIndex===skipQuizQuestions.length){skipAccess.add(key(skipQuizWorld,skipQuizLevel));li=skipQuizLevel;stop();exitMissionMode();closeLevelSkipQuiz();render();$("status").className="status good";$("status").textContent="5/5 correct! You earned access to Level "+(li+1)+".";return;}
-$("skipQuizMessage").textContent="Correct! "+q.ex;setTimeout(()=>{if($("skipQuizOverlay").classList.contains("show"))drawSkipQuizQuestion();},800);
-}
-$("skipQuizCancel").onclick=closeLevelSkipQuiz;
 
-RENDER GAME
+
+/* =========================================
+   RENDER GAME
 ========================================= */
 
 function render() {
