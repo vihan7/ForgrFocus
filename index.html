@@ -583,6 +583,15 @@ body.mission-mode .overlay {z-index:9999}
   .tile {min-height:60px;font-size:2rem}
 }
 
+/* LEVEL SKIP QUIZ */
+.skip-quiz-overlay{position:fixed;inset:0;z-index:3000;display:none;place-items:center;padding:16px;background:#050917dd;backdrop-filter:blur(8px)}
+.skip-quiz-overlay.show{display:grid}
+.skip-quiz-panel{width:min(520px,100%);background:#17223e;border:1px solid rgba(103,232,249,.4);border-radius:24px;padding:24px;box-shadow:0 20px 70px #0008}
+.skip-quiz-choices{display:grid;gap:9px;margin-top:14px}
+.skip-quiz-choice{padding:12px;border-radius:12px;border:1px solid #526587;background:#101a31;color:white;text-align:left;cursor:pointer;font-weight:750}
+.skip-quiz-choice:hover{border-color:var(--cyan);background:#223655}
+.skip-quiz-message{min-height:25px;margin-top:12px;color:var(--gold)}
+
 /* MULTIPLAYER ROOMS */
 .room-panel {
   display:none;
@@ -729,7 +738,15 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
 </div>
 
 
-<section class="room-panel" id="multiplayerPanel" aria-label="Multiplayer panel">
+<div class="skip-quiz-overlay" id="skipQuizOverlay" role="dialog" aria-modal="true" aria-labelledby="skipQuizTitle"><section class="skip-quiz-panel">
+<h2 id="skipQuizTitle">🧠 Level Skip Challenge</h2>
+<p>Answer all 5 questions correctly to skip ahead. A wrong answer restarts the test.</p>
+<div id="skipQuizProgress" class="eyebrow" style="margin-top:14px"></div>
+<h3 id="skipQuizQuestion" style="margin:12px 0"></h3>
+<div id="skipQuizChoices" class="skip-quiz-choices"></div>
+<div id="skipQuizMessage" class="skip-quiz-message" role="status"></div>
+<button class="btn secondary" id="skipQuizCancel" type="button">Cancel</button>
+</section></div><section class="room-panel" id="multiplayerPanel" aria-label="Multiplayer panel">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
     <h2>👥 Multiplayer Rooms</h2>
     <button class="btn secondary" id="hideMultiplayer" type="button">✕ Close</button>
@@ -2077,10 +2094,12 @@ const cleared = (w,l) => !!save.cleared[key(w,l)];
 const worldProgressUnlocked = w =>
   w >= 0 && w < worlds.length && (w===0 || cleared(w-1,worlds[w-1].levels.length-1));
 
+const skipAccess = new Set();
 const unlocked = (w,l) =>
-  w===0 && l===0 ? true :
+  skipAccess.has(key(w,l)) ||
+  (w===0 && l===0 ? true :
   l>0 ? cleared(w,l-1) :
-  cleared(w-1,worlds[w-1].levels.length-1);
+  cleared(w-1,worlds[w-1].levels.length-1));
 
 const clearedTotal = () =>
   Object.values(save.cleared).filter(Boolean).length;
@@ -2374,26 +2393,22 @@ function drawLevels() {
     button.className =
       "level" + (li===index ? " active" : "");
 
-    button.disabled = !unlocked(wi,index);
+    button.disabled = false;
 
     // Do not reveal saved completion progress in the signed-out guest view.
     const earned = currentUser ? (save.stars[key(wi,index)] || 0) : 0;
 
     button.innerHTML = `
-      ${button.disabled ? "🔒" : index+1}
+      ${unlocked(wi,index) ? index+1 : "🔒 TEST"}
       <small>
         ${"★".repeat(earned)}
         ${currentUser ? "☆".repeat(3-earned) : "☆☆☆"}
       </small>
     `;
 
-    button.onclick = ()=>{
-
-      li=index;
-      stop();
-      exitMissionMode();
-      render();
-
+    button.onclick =()=>{
+      if (!unlocked(wi,index)) { openLevelSkipQuiz(wi,index); return; }
+      li=index; stop(); exitMissionMode(); render();
     };
 
     el.appendChild(button);
@@ -2402,7 +2417,32 @@ function drawLevels() {
 }
 
 /* =========================================
-   RENDER GAME
+   /* LEVEL SKIP QUIZ: earn 5/5 correct to jump to a locked level. */
+const skipQuizQuestions=[
+{q:"What comes next? Circle, Triangle, Circle, Triangle, ?",choices:["Circle","Square","Triangle"],a:0,ex:"The pattern alternates circle and triangle."},
+{q:"Complete the number pattern: 3, 6, 9, 12, ?",choices:["14","15","16"],a:1,ex:"Each number increases by 3."},
+{q:"Which item is different? Square, Square, Circle, Square",choices:["Circle","Square","None"],a:0,ex:"Circle is the only shape that isn't a square."},
+{q:"If 4 blue tiles turn yellow, how many tiles remain?",choices:["2","4","8"],a:1,ex:"Changing color doesn't change the tile count."},
+{q:"What comes next? Triangle, Triangle, Circle, Triangle, Triangle, ?",choices:["Circle","Triangle","Square"],a:0,ex:"The repeating group is triangle, triangle, circle."}
+];
+let skipQuizWorld=0,skipQuizLevel=0,skipQuizIndex=0;
+function openLevelSkipQuiz(w,l){skipQuizWorld=w;skipQuizLevel=l;skipQuizIndex=0;$("skipQuizMessage").textContent="";$("skipQuizOverlay").classList.add("show");drawSkipQuizQuestion();}
+function closeLevelSkipQuiz(){$("skipQuizOverlay").classList.remove("show");}
+function drawSkipQuizQuestion(){
+const q=skipQuizQuestions[skipQuizIndex];$("skipQuizProgress").textContent="Question "+(skipQuizIndex+1)+" of 5";$("skipQuizQuestion").textContent=q.q;
+const box=$("skipQuizChoices");box.innerHTML="";
+q.choices.forEach((choice,i)=>{const b=document.createElement("button");b.className="skip-quiz-choice";b.type="button";b.textContent=String.fromCharCode(65+i)+". "+choice;b.onclick=()=>submitSkipQuizAnswer(i);box.appendChild(b);});
+}
+function submitSkipQuizAnswer(i){
+const q=skipQuizQuestions[skipQuizIndex];
+if(i!==q.a){$("skipQuizMessage").textContent="Incorrect. "+q.ex+" Restarting the test.";skipQuizIndex=0;setTimeout(()=>{if($("skipQuizOverlay").classList.contains("show"))drawSkipQuizQuestion();},1000);return;}
+skipQuizIndex++;
+if(skipQuizIndex===skipQuizQuestions.length){skipAccess.add(key(skipQuizWorld,skipQuizLevel));li=skipQuizLevel;stop();exitMissionMode();closeLevelSkipQuiz();render();$("status").className="status good";$("status").textContent="5/5 correct! You earned access to Level "+(li+1)+".";return;}
+$("skipQuizMessage").textContent="Correct! "+q.ex;setTimeout(()=>{if($("skipQuizOverlay").classList.contains("show"))drawSkipQuizQuestion();},800);
+}
+$("skipQuizCancel").onclick=closeLevelSkipQuiz;
+
+RENDER GAME
 ========================================= */
 
 function render() {
