@@ -1,0 +1,2537 @@
+/* =========================================
+   SUPABASE SETUP
+========================================= */
+
+const SUPABASE_URL =
+  "https://vrtwvzatlnymtuqvzevj.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+let currentUsername = null;
+let authStateEventReceived = false;
+let campaignProgressUserId = null;
+let campaignProgressLoadPromise = null;
+let campaignProgressSaveTimer = null;
+let lazarMode = false;
+let lazarVerified = false;
+
+const LAZAR_TOKEN_KEY = "focusforge-lazar-verification-token";
+
+const $ = id => document.getElementById(id);
+
+const authPanel = $("authPanel");
+const authOverlay = $("authOverlay");
+const authMessage = $("authMessage");
+
+function requireLegalConsent() {
+  const checkbox = $("legalConsent");
+  if (checkbox && !checkbox.checked) {
+    authMessage.textContent = "Please check the box to agree to the Terms and Conditions and acknowledge the Privacy Notice before continuing.";
+    checkbox.focus();
+    return false;
+  }
+  return true;
+}
+
+function showAuth(message = "") {
+  authOverlay.classList.add("show");
+  authOverlay.setAttribute("aria-hidden", "false");
+  authMessage.textContent = message;
+  document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => {
+    if (!$("googleUsernameSetup").hidden) $("googleUsernameChoice").focus();
+    else if (!$("emailAuthFields").hidden && !$("usernameInput").hidden) $("usernameInput").focus();
+    else $("googleBtn").focus();
+  });
+}
+
+function hideAuth() {
+  authOverlay.classList.remove("show");
+  authOverlay.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+  if (!$("showAuth").hidden) $("showAuth").focus();
+}
+
+function setLazarMode(enabled) {
+  lazarMode = enabled;
+  lazarVerified = !!sessionStorage.getItem(LAZAR_TOKEN_KEY);
+
+  $("emailInput").hidden = enabled;
+  $("lazarVerifyBox").hidden = !enabled || lazarVerified;
+  $("usernameInput").hidden = enabled && !lazarVerified;
+  $("passwordInput").hidden = enabled && !lazarVerified;
+  $("signupHelp").hidden = enabled && !lazarVerified;
+  $("signupBtn").hidden = enabled && !lazarVerified;
+  $("loginBtn").hidden = enabled && !lazarVerified;
+  $("lazarModeBtn").textContent = enabled
+    ? "← Regular player signup"
+    : "🏫 Lazar Student";
+
+  if (enabled && !lazarVerified) {
+    authMessage.textContent =
+      "Answer the Lazar question first. You will not need an email address.";
+  }
+}
+
+/* =========================================
+   ACCOUNT UI
+========================================= */
+
+function updateAccountUI() {
+
+  if (currentUser) {
+
+    $("accountStatus").textContent =
+      currentUsername
+        ? "Signed in as " + currentUsername
+        : "Signed in";
+
+    $("welcomeHeading").textContent =
+      currentUsername
+        ? "Hello, " + currentUsername + "!"
+        : "Welcome back!";
+
+    $("showAuth").hidden = true;
+    $("showMultiplayer").hidden = false;
+    $("logoutBtn").hidden = false;
+    $("viewLeaderboard").hidden = false;
+    authPanel.classList.remove("show");
+
+    hideAuth();
+
+  } else {
+
+    $("accountStatus").textContent =
+      "Playing as guest — World 1 is free.";
+
+    $("welcomeHeading").textContent = "Ready, player one?";
+
+    $("showAuth").hidden = false;
+    $("showMultiplayer").hidden = true;
+    $("multiplayerPanel").classList.remove("show");
+    $("logoutBtn").hidden = true;
+    $("viewLeaderboard").hidden = false;
+
+    // Restore the complete signed-out auth options. Google username setup
+    // can hide the Lazar button while a Google account is being completed.
+    // If that account is then logged out, make Lazar Student available again.
+    $("googleUsernameSetup").hidden = true;
+    $("googleBtn").hidden = false;
+    $("lazarModeBtn").hidden = false;
+    $("emailAuthFields").hidden = true;
+    $("emailAuthToggle").hidden = false;
+    $("emailAuthToggle").textContent = "Continue with Email";
+    $("emailAuthToggle").setAttribute("aria-expanded", "false");
+    $("emailInput").hidden = false;
+    $("usernameInput").hidden = false;
+    $("passwordInput").hidden = false;
+    $("signupBtn").hidden = false;
+    $("loginBtn").hidden = false;
+    $("signupHelp").hidden = false;
+
+    authPanel.classList.remove("show");
+  }
+
+  // Account-specific stats are hidden when signed out. Saved progress remains
+  // stored locally and will be shown again after the player signs back in.
+  $("playerStatsPanel").hidden = !currentUser;
+  $("xpStatsPanel").hidden = !currentUser;
+
+  // Refresh the progress label immediately when auth state changes. This
+  // prevents the initial guest-state label from remaining after login.
+
+  if (typeof render === "function") render();
+}
+
+/* =========================================
+   LOAD USERNAME
+========================================= */
+
+async function loadCurrentUsername(user) {
+
+  if (!user) {
+    currentUsername = null;
+    updateAccountUI();
+    return;
+  }
+
+  let profile = null;
+  try {
+    const { data, error } = await supabaseClient
+      .from("profiles")
+      .select("username")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Profile lookup failed:", error.message);
+    } else {
+      profile = data;
+    }
+  } catch (error) {
+    console.error("Profile lookup threw an error:", error);
+  }
+
+  if (!currentUser || currentUser.id !== user.id) return;
+
+  // Lazar accounts use their username as the local part of this internal email.
+  // This is a safe fallback if their profile row is temporarily unavailable.
+  const lazarUsername = user.email?.toLowerCase().endsWith("@lazar.focusforge.invalid")
+    ? user.email.split("@")[0]
+    : null;
+
+  currentUsername =
+    profile?.username ||
+    user.user_metadata?.username ||
+    lazarUsername ||
+    null;
+
+  // Detect Google sign-ins from both Supabase metadata and identity records.
+  const isGoogleUser =
+    user.app_metadata?.provider === "google" ||
+    user.app_metadata?.providers?.includes("google") ||
+    user.identities?.some(identity => identity.provider === "google");
+  const needsGoogleUsername =
+    isGoogleUser && (!currentUsername || /^Player_/i.test(currentUsername));
+
+  // Show username setup immediately; campaign loading must not delay the prompt.
+  if (needsGoogleUsername) {
+    $("googleUsernameSetup").hidden = false;
+    $("googleBtn").hidden = true;
+    $("lazarModeBtn").hidden = true;
+    $("emailInput").hidden = true;
+    $("usernameInput").hidden = true;
+    $("passwordInput").hidden = true;
+    $("signupBtn").hidden = true;
+    $("loginBtn").hidden = true;
+    $("signupHelp").hidden = true;
+    showAuth("Choose a username to finish setting up your Google account.");
+  } else {
+    $("googleUsernameSetup").hidden = true;
+    $("googleBtn").hidden = false;
+    $("lazarModeBtn").hidden = false;
+    $("emailInput").hidden = false;
+    $("usernameInput").hidden = false;
+    $("passwordInput").hidden = false;
+    $("signupBtn").hidden = false;
+    $("loginBtn").hidden = false;
+    $("signupHelp").hidden = false;
+  }
+
+  // Update the account label as soon as the username lookup finishes.
+  // Campaign progress loading is independent and should not hold the label hostage.
+  if (!needsGoogleUsername) updateAccountUI();
+
+  await window.loadCampaignProgress(user);
+  if (!currentUser || currentUser.id !== user.id) return;
+  updateAccountUI();
+  if (needsGoogleUsername) {
+    $("googleUsernameSetup").hidden = false;
+    showAuth("Choose a username to finish setting up your Google account.");
+  }
+}
+/* =========================================
+   CHECK SESSION
+========================================= */
+
+async function checkSession() {
+
+  const { data, error } =
+    await supabaseClient.auth.getSession();
+
+  if (error) {
+    console.error(error.message);
+    return;
+  }
+
+  // The auth listener is authoritative. Avoid letting this startup
+  // getSession() result overwrite a newer INITIAL_SESSION / SIGNED_IN event.
+  if (authStateEventReceived) return;
+
+  currentUser = data.session?.user || null;
+  currentUsername = null;
+
+  updateAccountUI();
+
+  if (currentUser) {
+    await loadCurrentUsername(currentUser);
+  }
+}
+
+/* =========================================
+   AUTH BUTTONS
+========================================= */
+
+$("showAuth").onclick = () => showAuth();
+$("hideAuth").onclick = hideAuth;
+$("authCloseX").onclick = hideAuth;
+authOverlay.addEventListener("click", event => {
+  if (event.target === authOverlay) hideAuth();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && authOverlay.classList.contains("show")) hideAuth();
+});
+$("emailAuthToggle").onclick = () => {
+  const fields = $("emailAuthFields");
+  fields.hidden = !fields.hidden;
+  $("emailAuthToggle").setAttribute("aria-expanded", String(!fields.hidden));
+  $("emailAuthToggle").textContent = fields.hidden ? "Continue with Email" : "Hide Email Sign-in";
+  if (!fields.hidden) $("emailInput").focus();
+};
+$("showMultiplayer").onclick = () => {
+  if (!currentUser) {
+    showAuth("Sign in to play multiplayer.");
+    return;
+  }
+  $("multiplayerPanel").classList.toggle("show");
+};
+$("hideMultiplayer").onclick = () => {
+  if (!window.focusForgeRoomWaitingForResults && !window.focusForgeRoomResultsActive) {
+    $("multiplayerPanel").classList.remove("show");
+  }
+};
+
+$("lazarModeBtn").onclick = () => {
+  const enableLazarMode = !lazarMode;
+  if (enableLazarMode) {
+    // A session-stored token may already be consumed or expired.
+    // Always start a fresh Lazar verification when entering this mode.
+    sessionStorage.removeItem(LAZAR_TOKEN_KEY);
+    lazarVerified = false;
+  }
+  setLazarMode(enableLazarMode);
+  if (lazarMode && !lazarVerified) $("lazarAnswerInput").focus();
+  else if (lazarMode) $("usernameInput").focus();
+  else $("emailInput").focus();
+};
+
+$("verifyLazarBtn").onclick = async () => {
+  if (!requireLegalConsent()) return;
+  const answer = $("lazarAnswerInput").value;
+
+  if (!answer.trim()) {
+    authMessage.textContent = "Enter your answer first.";
+    $("lazarAnswerInput").focus();
+    return;
+  }
+
+  $("verifyLazarBtn").disabled = true;
+  authMessage.textContent = "Checking your answer...";
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "smooth-action",
+      { body: { answer } }
+    );
+
+    if (error) throw error;
+    if (!data?.success || !data?.token) {
+      authMessage.textContent =
+        data?.message || "That answer wasn't accepted. Please try again.";
+      return;
+    }
+
+    sessionStorage.setItem(LAZAR_TOKEN_KEY, data.token);
+    lazarVerified = true;
+    $("lazarVerifyBox").hidden = true;
+    $("usernameInput").hidden = false;
+    $("passwordInput").hidden = false;
+    $("signupHelp").hidden = false;
+    $("signupBtn").hidden = false;
+    $("loginBtn").hidden = true;
+    authMessage.textContent =
+      "Answer accepted! Now choose a username and password. No email is required.";
+    $("usernameInput").focus();
+  } catch (error) {
+    console.error("Lazar verification error:", error);
+    authMessage.textContent =
+      error.message || "Verification couldn't be completed. Please try again.";
+  } finally {
+    $("verifyLazarBtn").disabled = false;
+  }
+};
+
+/* =========================================
+   GOOGLE SIGN IN
+========================================= */
+
+$("googleBtn").onclick = async () => {
+
+  if (!requireLegalConsent()) return;
+  const button = $("googleBtn");
+
+  button.disabled = true;
+  authMessage.textContent = "Connecting to Google...";
+
+  const redirectTo =
+    window.location.origin + window.location.pathname;
+
+  try {
+
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider:"google",
+      options:{redirectTo}
+    });
+
+    if (error) {
+      authMessage.textContent =
+        "Google sign-in failed: " + error.message;
+      button.disabled = false;
+    }
+
+  } catch (error) {
+
+    console.error(error);
+    authMessage.textContent =
+      "Google sign-in couldn't start. Please try again.";
+
+    button.disabled = false;
+  }
+};
+
+/* =========================================
+   SAVE GOOGLE USERNAME
+========================================= */
+
+$("saveGoogleUsernameBtn").onclick = async () => {
+  if (!currentUser) {
+    authMessage.textContent = "Please sign in with Google again.";
+    return;
+  }
+  const username = $("googleUsernameChoice").value.trim();
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+    authMessage.textContent = "Username must be 3–20 characters and use only letters, numbers, or underscores.";
+    $("googleUsernameChoice").focus();
+    return;
+  }
+  const saveButton = $("saveGoogleUsernameBtn");
+  saveButton.disabled = true;
+  authMessage.textContent = "Saving username...";
+  try {
+    const { data: profile, error: profileError } = await supabaseClient
+      .from("profiles")
+      .upsert(
+        {
+          id: currentUser.id,
+          username,
+          username_lower: username.toLowerCase()
+        },
+        { onConflict: "id" }
+      )
+      .select("id,username,username_lower")
+      .single();
+    if (profileError) throw profileError;
+    const { error: metadataError } = await supabaseClient.auth.updateUser({
+      data: { username: profile.username }
+    });
+    if (metadataError) throw metadataError;
+    currentUsername = profile.username;
+    $("googleUsernameSetup").hidden = true;
+    $("googleBtn").hidden = false;
+    $("lazarModeBtn").hidden = false;
+    $("emailInput").hidden = false;
+    $("usernameInput").hidden = false;
+    $("passwordInput").hidden = false;
+    $("signupBtn").hidden = false;
+    $("loginBtn").hidden = false;
+    $("signupHelp").hidden = false;
+    updateAccountUI();
+    authMessage.textContent = "Username saved! Welcome, " + currentUsername + ".";
+  } catch (error) {
+    const msg = String(error?.message || error || "Could not save username.");
+    authMessage.textContent = /duplicate|unique|profiles_username_lower_key/i.test(msg)
+      ? "That username is already taken. Please choose another."
+      : msg;
+  } finally {
+    saveButton.disabled = false;
+  }
+};
+
+/* =========================================
+   CREATE ACCOUNT
+========================================= */
+
+$("signupBtn").onclick = async () => {
+  if (!requireLegalConsent()) return;
+  const username = $("usernameInput").value.trim();
+  const email = $("emailInput").value.trim();
+  const password = $("passwordInput").value;
+
+  if (!username || !password || (!lazarMode && !email)) {
+    authMessage.textContent = lazarMode
+      ? "Choose a username and password."
+      : "Choose a username, then enter your email and password.";
+    return;
+  }
+
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+    authMessage.textContent =
+      "Username must be 3–20 characters and use only letters, numbers, or underscores.";
+    return;
+  }
+
+  if (lazarMode && !sessionStorage.getItem(LAZAR_TOKEN_KEY)) {
+    authMessage.textContent = "Please complete the Lazar verification question again.";
+    setLazarMode(true);
+    return;
+  }
+
+  if (lazarMode) {
+    if (password.length < 8) {
+      authMessage.textContent = "Password must be at least 8 characters long.";
+      return;
+    }
+    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) ||
+        !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      authMessage.textContent =
+        "Password must include a lowercase letter, uppercase letter, number, and special character.";
+      return;
+    }
+  }
+
+  authMessage.textContent = "Creating your account...";
+  $("signupBtn").disabled = true;
+
+  try {
+    if (lazarMode) {
+      const token = sessionStorage.getItem(LAZAR_TOKEN_KEY);
+      const { data, error } = await supabaseClient.functions.invoke(
+        "create-lazar-account",
+        { body: { token, username, password } }
+      );
+
+      if (error) throw error;
+      if (!data?.success) {
+        throw new Error(data?.message || "Lazar account could not be created.");
+      }
+
+      sessionStorage.removeItem(LAZAR_TOKEN_KEY);
+      const hiddenEmail = username.toLowerCase() + "@lazar.focusforge.invalid";
+      const { data: loginData, error: loginError } =
+        await supabaseClient.auth.signInWithPassword({
+          email: hiddenEmail,
+          password
+        });
+
+      if (loginError) {
+        authMessage.textContent =
+          "Your Lazar account was created, but automatic sign-in failed. Return to regular login and enter your Lazar username and password.";
+        return;
+      }
+
+      currentUser = loginData.user;
+      currentUsername = username;
+      updateAccountUI();
+      await loadCurrentUsername(loginData.user);
+      authMessage.textContent =
+        "Welcome, " + (currentUsername || username) + "! Your Lazar student account is ready.";
+      return;
+    }
+
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: { data: { username } }
+    });
+
+    if (error) {
+      authMessage.textContent =
+        /duplicate|unique|profiles_username_lower_key/i.test(error.message)
+          ? "That username is already taken. Please choose another."
+          : error.message;
+      return;
+    }
+
+    if (data.session && data.user) {
+      currentUser = data.user;
+      currentUsername = username;
+      updateAccountUI();
+      await loadCurrentUsername(data.user);
+      authMessage.textContent = "Welcome, " + (currentUsername || username) + "!";
+    } else {
+      authMessage.textContent =
+        "Account created! Check your email for a confirmation link, then log in.";
+    }
+  } catch (error) {
+    console.error("Signup error:", error);
+    if (lazarMode) {
+      // Account creation consumes the one-time token; recover by requiring a new verification.
+      sessionStorage.removeItem(LAZAR_TOKEN_KEY);
+      setLazarMode(true);
+
+      const errorText = String(error?.message || error || "");
+      const isUsernameTaken =
+        /username.{0,40}(already (taken|exists)|in use|duplicate)|duplicate.{0,40}username|unique.{0,40}username/i.test(errorText);
+
+      authMessage.textContent = isUsernameTaken
+        ? "That Lazar username is already taken. Please choose a different username and answer the verification question again."
+        : "Lazar signup couldn't be completed. " +
+          (errorText || "Please try again.") +
+          " Please answer the Lazar verification question again.";
+      $("lazarAnswerInput").focus();
+    } else {
+      authMessage.textContent = error.message || "Signup failed. Please try again.";
+    }
+  } finally {
+    $("signupBtn").disabled = false;
+  }
+};
+
+/* =========================================
+   LOG IN
+========================================= */
+
+$("loginBtn").onclick = async () => {
+
+  if (!requireLegalConsent()) return;
+  const loginId = $("emailInput").value.trim();
+  const password = $("passwordInput").value;
+  const isEmailLogin = loginId.includes("@");
+  const email = isEmailLogin
+    ? loginId
+    : /^[A-Za-z0-9_]{3,20}$/.test(loginId)
+      ? loginId.toLowerCase() + "@lazar.focusforge.invalid"
+      : "";
+
+  if (!email || !password) {
+    authMessage.textContent =
+      "Enter your email (or Lazar username) and password first.";
+    return;
+  }
+
+  authMessage.textContent = "Logging in...";
+  $("loginBtn").disabled = true;
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    if (error) {
+      authMessage.textContent = error.message;
+      return;
+    }
+
+    currentUser = data.user;
+    currentUsername = null;
+
+    updateAccountUI();
+    await loadCurrentUsername(data.user);
+
+    authMessage.textContent =
+      "Successfully signed in" +
+      (currentUsername ? ", " + currentUsername : "") +
+      "!";
+
+  } catch (error) {
+
+    console.error(error);
+    authMessage.textContent = "Login failed. Please try again.";
+
+  } finally {
+
+    $("loginBtn").disabled = false;
+
+  }
+};
+
+/* =========================================
+   LOG OUT
+========================================= */
+
+$("logoutBtn").onclick = async () => {
+
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  currentUser = null;
+  currentUsername = null;
+  lazarMode = false;
+  lazarVerified = false;
+  sessionStorage.removeItem(LAZAR_TOKEN_KEY);
+  $("lazarAnswerInput").value = "";
+  $("googleUsernameChoice").value = "";
+  $("authPanel").classList.remove("show");
+
+  if (typeof window.focusForgeResetSessionOnLogout === "function") {
+    window.focusForgeResetSessionOnLogout();
+  }
+  updateAccountUI();
+  authMessage.textContent = "You have logged out. Your saved campaign progress is preserved.";
+};
+
+/* =========================================
+   AUTH STATE CHANGES
+========================================= */
+
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+
+  authStateEventReceived = true;
+  const previousUserId = currentUser?.id || null;
+  const nextUser = session?.user || null;
+  const nextUserId = nextUser?.id || null;
+  const accountChanged = previousUserId !== nextUserId;
+
+  currentUser = nextUser;
+  currentUsername = null;
+
+  if (accountChanged) {
+    campaignProgressUserId = null;
+    clearTimeout(campaignProgressSaveTimer);
+    campaignProgressSaveTimer = null;
+
+    // Clear the in-memory campaign immediately when switching accounts.
+    // The new account's data is loaded below, after its identity is confirmed.
+    save = { cleared:{}, stars:{}, best:0, xp:0, xpLevels:{} };
+    wi = 0;
+    li = 0;
+    if (!currentUser) {
+      try {
+        const guestSave = JSON.parse(localStorage.getItem(campaignStorageKey(null)));
+        if (guestSave && guestSave.cleared && guestSave.stars) save = guestSave;
+      } catch (storageError) {
+        console.warn("Could not restore guest campaign.", storageError);
+      }
+    }
+  }
+
+  if (!currentUser && typeof window.focusForgeResetSessionOnLogout === "function") {
+    lazarMode = false;
+    lazarVerified = false;
+    sessionStorage.removeItem(LAZAR_TOKEN_KEY);
+    window.focusForgeResetSessionOnLogout();
+  }
+  updateAccountUI();
+
+  if (currentUser) {
+    const user = currentUser;
+    setTimeout(async () => {
+      await loadCurrentUsername(user);
+    }, 0);
+  }
+
+});
+
+/* =========================================
+   LEADERBOARD SCORE SAVING
+========================================= */
+
+async function saveLeaderboardScore(score, levelNumber) {
+
+  if (!currentUser) return;
+
+  const userId = currentUser.id;
+
+  const anonymous =
+    localStorage.getItem("focusforge-anonymous-" + userId) === "true";
+
+  try {
+
+    const { data:existing, error:fetchError } =
+      await supabaseClient
+        .from("leaderboard_entries")
+        .select("best_score")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+    if (fetchError) throw fetchError;
+
+    if (existing && Number(existing.best_score) >= score) {
+      return;
+    }
+
+    const { error:saveError } =
+      await supabaseClient
+        .from("leaderboard_entries")
+        .upsert({
+          user_id:userId,
+          username:currentUsername || "Player",
+          is_anonymous:anonymous,
+          best_score:score,
+          best_level:levelNumber,
+          updated_at:new Date().toISOString()
+        }, {
+          onConflict:"user_id"
+        });
+
+    if (saveError) throw saveError;
+
+    console.log("Leaderboard score saved.");
+
+  } catch (error) {
+
+    console.error("Could not save leaderboard score:", error);
+
+  }
+}
+
+/* =========================================
+   GLOBAL LEADERBOARD
+========================================= */
+
+async function loadLeaderboard() {
+
+  $("leaderboardOverlay").classList.add("show");
+  $("leaderboardList").textContent = "Loading leaderboard...";
+  $("leaderboardStatus").textContent = "";
+
+  $("anonymousOption").hidden = !currentUser;
+  $("anonymousToggle").checked = currentUser ? localStorage.getItem(
+      "focusforge-anonymous-" + currentUser.id
+    ) === "true" : false;
+
+  try {
+
+    const { data, error } = await supabaseClient
+      .from("leaderboard_entries")
+      .select("user_id,username,is_anonymous,best_score,best_level")
+      .order("best_score", {ascending:false})
+      .limit(10);
+
+    if (error) throw error;
+
+    const list = $("leaderboardList");
+    list.innerHTML = "";
+
+    if (!data || data.length === 0) {
+      list.textContent =
+        "No scores yet. Clear a level to add your score!";
+      return;
+    }
+
+    const heading = document.createElement("div");
+
+    heading.style.cssText = `
+      display:grid;
+      grid-template-columns:1fr 65px 85px;
+      gap:8px;
+      padding:10px;
+      color:var(--cyan);
+      font-size:.8rem;
+      font-weight:900;
+      border-bottom:1px solid var(--line);
+      margin-bottom:8px;
+    `;
+
+    heading.innerHTML = `
+      <span>PLAYER</span>
+      <span style="text-align:center">LEVEL</span>
+      <span style="text-align:right">SCORE</span>
+    `;
+
+    list.appendChild(heading);
+
+    data.forEach((player,index) => {
+
+      const row = document.createElement("div");
+
+      row.style.cssText = `
+        display:grid;
+        grid-template-columns:1fr 65px 85px;
+        gap:8px;
+        align-items:center;
+        padding:13px 10px;
+        margin-bottom:8px;
+        border:1px solid rgba(255,255,255,.1);
+        border-radius:14px;
+        background:#101a31;
+      `;
+
+      const name = player.is_anonymous
+        ? "Anonymous Player"
+        : currentUser && player.user_id === currentUser.id
+          ? "YOU"
+          : (player.username || "Player");
+
+      const rank = index + 1;
+
+      const medal =
+        rank === 1 ? "🥇" :
+        rank === 2 ? "🥈" :
+        rank === 3 ? "🥉" :
+        "#" + rank;
+
+      const playerName = document.createElement("strong");
+      playerName.textContent = medal + " " + name;
+      playerName.style.overflowWrap = "anywhere";
+
+      const playerLevel = document.createElement("span");
+      playerLevel.textContent =
+        player.best_level ? "Level " + player.best_level : "—";
+
+      playerLevel.style.textAlign = "center";
+      playerLevel.style.color = "var(--cyan)";
+      playerLevel.style.fontSize = ".85rem";
+
+      const playerScore = document.createElement("b");
+      playerScore.textContent = player.best_score + " pts";
+      playerScore.style.color = "var(--gold)";
+      playerScore.style.textAlign = "right";
+      playerScore.style.fontSize = ".85rem";
+
+      row.appendChild(playerName);
+      row.appendChild(playerLevel);
+      row.appendChild(playerScore);
+
+      list.appendChild(row);
+
+    });
+
+  } catch (error) {
+
+    console.error("Leaderboard error:", error);
+
+    $("leaderboardList").textContent =
+      "Could not load leaderboard: " + error.message;
+
+  }
+}
+
+$("viewLeaderboard").onclick = loadLeaderboard;
+$("refreshLeaderboard").onclick = loadLeaderboard;
+
+$("closeLeaderboard").onclick = () => {
+  $("leaderboardOverlay").classList.remove("show");
+};
+
+/* =========================================
+   ANONYMOUS LEADERBOARD OPTION
+========================================= */
+
+$("anonymousToggle").onchange = async () => {
+
+  if (!currentUser) return;
+
+  const anonymous = $("anonymousToggle").checked;
+
+  localStorage.setItem(
+    "focusforge-anonymous-" + currentUser.id,
+    String(anonymous)
+  );
+
+  const { error } = await supabaseClient
+    .from("leaderboard_entries")
+    .update({is_anonymous:anonymous})
+    .eq("user_id",currentUser.id);
+
+  if (error) {
+    $("leaderboardStatus").textContent =
+      "Your preference was saved on this device, but your leaderboard entry could not be updated yet.";
+    console.error(error);
+  } else {
+    $("leaderboardStatus").textContent =
+      anonymous
+        ? "You will appear as Anonymous Player."
+        : "Your username will be displayed.";
+  }
+
+  loadLeaderboard();
+};
+
+/* =========================================
+   GAME DATA
+========================================= */
+
+(() => {
+
+const colors = [
+  ["BLUE","#70a4ff"],
+  ["GOLD","#ffd166"],
+  ["PINK","#ff85b3"],
+  ["GREEN","#62d8b1"],
+  ["PURPLE","#ba9cff"]
+].map(([name,hex]) => ({name,hex}));
+
+const shapes = [
+  ["CIRCLE","●"],
+  ["SQUARE","■"],
+  ["TRIANGLE","▲"],
+  ["DIAMOND","◆"]
+].map(([name,glyph]) => ({name,glyph}));
+
+const worlds = [
+{
+  name:"Training Grounds",
+  icon:"🎯",
+  desc:"Learn the basics",
+  levels:[
+    ["Warm-up","Find every matching shape.",35,9,2],
+    ["Quick Scan","A bigger board, same goal.",35,12,3],
+    ["Color Switch","Read the new target.",32,12,3],
+    ["Shape Shift","More distractions join in.",32,16,4],
+    ["First Trial","Clear the board accurately.",30,16,4]
+  ]
+},
+{
+  name:"Distraction City",
+  icon:"🌆",
+  desc:"Filter the noise",
+  levels:[
+    ["Crowded Streets","More tiles, more distractions.",30,16,4],
+    ["Double Check","Targets hide among lookalikes.",28,16,5],
+    ["Fast Lane","Beat a shorter timer.",25,16,5],
+    ["Focus Tunnel","A crowded board, strict goal.",25,20,5],
+    ["City Champion","Prove your strategy.",25,20,6]
+  ]
+},
+{
+  name:"Mastermind Galaxy",
+  icon:"🚀",
+  desc:"Master the challenge",
+  levels:[
+    ["Orbit One","A larger field of shapes.",24,20,6],
+    ["Nebula Noise","Find targets on a packed board.",23,20,7],
+    ["Star Switch","A new target every puzzle.",22,20,7],
+    ["Cosmic Trial","High challenge, limited time.",21,20,8],
+    ["Focus Legend","The final campaign challenge!",20,20,8]
+  ]
+},
+{
+  name:"Crystal Caverns",
+  icon:"💎",
+  desc:"EXTREME difficulty · Complete World 3 to enter",
+  levels:[
+    // Format: title, description, seconds, board size, targets, mistake limit, wrong-pick time penalty.
+    ["Crystal Entry","A packed cavern: find every target with almost no room for errors.",27,20,6,4,3],
+    ["Shimmering Paths","Lookalikes fill the board. Scan carefully before every tap.",26,20,6,3,3],
+    ["Prism Puzzles","Seven targets per round, a crowded board, and a strict clock.",25,20,7,3,3],
+    ["Hidden Geodes","The target count rises while your mistake allowance falls.",24,20,7,2,4],
+    ["Cavern Champion","The first boss: five packed rounds with only one mistake allowed.",23,20,7,1,4]
+  ]
+},
+{
+  name:"Neon Summit",
+  icon:"🌌",
+  desc:"NIGHTMARE difficulty · Complete World 4 to enter",
+  levels:[
+    ["Neon Approach","No warm-up: a packed board and only two mistakes allowed.",22,20,7,2,4],
+    ["Signal Storm","Keep your accuracy under pressure; wrong picks cost four seconds.",21,20,7,2,4],
+    ["Light Trails","Eight targets per round. One mistake can end the run.",20,20,8,1,4],
+    ["Summit Shift","Five rounds, eight targets each, and only one mistake allowed.",19,20,8,1,5],
+    ["Peak Focus","FINAL BOSS: five perfect rounds. One wrong pick ends the attempt.",18,20,8,0,5]
+  ]
+}
+];
+
+const key = (w,l) => w + "-" + l;
+
+let save = {
+  cleared:{},
+  stars:{},
+  best:0,
+  xp:0,
+  xpLevels:{}
+};
+
+// Guest progress is kept separate. Signed-in accounts load only their own
+// local cache and their own Supabase campaign_progress row.
+function campaignStorageKey(user = currentUser) {
+  return user
+    ? "focusforge-quest-v1-user-" + user.id
+    : "focusforge-quest-v1-guest";
+}
+
+try {
+  const stored = JSON.parse(
+    localStorage.getItem(campaignStorageKey(null))
+  );
+
+  if (stored && stored.cleared && stored.stars) {
+    save = stored;
+  }
+} catch(error) {
+  console.warn("Could not load saved guest campaign.",error);
+}
+
+// Keep older saved games compatible and award starting XP for levels
+// that were already cleared before the XP system was introduced.
+if (!Number.isFinite(save.xp)) {
+  save.xp = 0;
+  save.xpLevels = {};
+  Object.entries(save.cleared || {}).forEach(([levelKey, isCleared]) => {
+    if (!isCleared) return;
+    const earnedStars = Number(save.stars?.[levelKey]) || 0;
+    save.xp += 100 + earnedStars * 25;
+    save.xpLevels[levelKey] = true;
+  });
+}
+if (!save.xpLevels || typeof save.xpLevels !== "object") save.xpLevels = {};
+if (!Number.isFinite(save.best)) save.best = 0;
+
+// Friend challenges are intentionally restricted to World 1, which guests can play.
+const incomingChallenge = (() => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("challenge") !== "1" || params.get("world") !== "1") return null;
+  const levelIndex = Number(params.get("level")) - 1;
+  const targetScore = Number(params.get("score"));
+  if (!Number.isInteger(levelIndex) || levelIndex < 0 || levelIndex >= worlds[0].levels.length) return null;
+  if (!Number.isSafeInteger(targetScore) || targetScore < 0 || targetScore > 1000000) return null;
+  return { worldIndex: 0, levelIndex, targetScore };
+})();
+
+let wi=0,
+    li=incomingChallenge ? incomingChallenge.levelIndex : 0,
+    active=false,
+    timer=null,
+    sharedLevelDeadline=null,
+    timeLeft=0,
+    score=0,
+    attempts=0,
+    correct=0,
+    tiles=[],
+    targets=[],
+    selected=new Set(),
+    puzzleDone=false,
+    roundsCompleted=0,
+    levelDuration=0,
+    won=false;
+
+const cleared = (w,l) => !!save.cleared[key(w,l)];
+
+// All five worlds follow the same campaign progression: clear the previous world to enter the next.
+const worldProgressUnlocked = w =>
+  w >= 0 && w < worlds.length && (w===0 || cleared(w-1,worlds[w-1].levels.length-1));
+
+const unlocked = (w,l) =>
+  (w===0 && l===0 ? true :
+  l>0 ? cleared(w,l-1) :
+  cleared(w-1,worlds[w-1].levels.length-1));
+
+const clearedTotal = () =>
+  Object.values(save.cleared).filter(Boolean).length;
+
+const starTotal = () =>
+  Object.values(save.stars).reduce((a,b)=>a+b,0);
+
+/* =========================================
+   SAVE PROGRESS
+========================================= */
+
+function persist() {
+  try {
+    localStorage.setItem(campaignStorageKey(), JSON.stringify(save));
+  } catch(error) {
+    console.error("Could not save campaign progress locally.",error);
+  }
+
+  // Do not upload until the signed-in account's cloud progress has loaded.
+  if (!currentUser || campaignProgressUserId !== currentUser.id) return;
+  clearTimeout(campaignProgressSaveTimer);
+  const userId = currentUser.id;
+  const progressSnapshot = JSON.parse(JSON.stringify(save));
+  campaignProgressSaveTimer = setTimeout(async () => {
+    if (!currentUser || currentUser.id !== userId || campaignProgressUserId !== userId) return;
+    const { error } = await supabaseClient
+      .from("campaign_progress")
+      .upsert({
+        user_id: userId,
+        progress: progressSnapshot,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id" });
+    if (error) console.error("Could not sync campaign progress to the account:", error);
+  }, 700);
+}
+
+function mergeCampaignProgress(localProgress, cloudProgress) {
+  const local = localProgress && typeof localProgress === "object" ? localProgress : {};
+  const cloud = cloudProgress && typeof cloudProgress === "object" ? cloudProgress : {};
+  const merged = {
+    cleared: {},
+    stars: {},
+    best: Math.max(Number(local.best) || 0, Number(cloud.best) || 0),
+    xp: Math.max(Number(local.xp) || 0, Number(cloud.xp) || 0),
+    xpLevels: { ...(local.xpLevels || {}), ...(cloud.xpLevels || {}) }
+  };
+
+  // Completion is permanent in the merge: true on either source wins.
+  Object.keys({ ...(local.cleared || {}), ...(cloud.cleared || {}) }).forEach(levelKey => {
+    merged.cleared[levelKey] = !!local.cleared?.[levelKey] || !!cloud.cleared?.[levelKey];
+  });
+
+  // A cleared level stays cleared, and the highest star result wins.
+  Object.keys({ ...(local.stars || {}), ...(cloud.stars || {}) }).forEach(levelKey => {
+    merged.stars[levelKey] = Math.max(
+      Number(local.stars?.[levelKey]) || 0,
+      Number(cloud.stars?.[levelKey]) || 0
+    );
+  });
+  return merged;
+}
+
+async function loadCampaignProgress(user) {
+  if (!user) return;
+  if (campaignProgressUserId === user.id) return;
+  if (campaignProgressLoadPromise) await campaignProgressLoadPromise;
+  if (!currentUser || currentUser.id !== user.id) return;
+
+  campaignProgressLoadPromise = (async () => {
+    // Merge guest progress when an account is loaded so a signup from the guest CTA keeps earned stars.
+    // This transfers guest progress on this browser to the account being loaded.
+    let localProgress = {};
+    try {
+      const stored = JSON.parse(localStorage.getItem(campaignStorageKey(user)));
+      if (stored && stored.cleared && stored.stars) localProgress = stored;
+    } catch (storageError) {
+      console.warn("Could not read this account's local campaign cache.", storageError);
+    }
+
+    let guestProgress = {};
+    try {
+      const guestStored = JSON.parse(localStorage.getItem(campaignStorageKey(null)));
+      if (guestStored && guestStored.cleared && guestStored.stars) guestProgress = guestStored;
+    } catch (guestStorageError) {
+      console.warn("Could not read guest campaign progress for transfer.", guestStorageError);
+    }
+
+    const { data, error } = await supabaseClient
+      .from("campaign_progress")
+      .select("progress")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!currentUser || currentUser.id !== user.id) return;
+    if (error) {
+      console.error("Could not load cloud campaign progress. Run the campaign_progress SQL setup:", error);
+      return;
+    }
+
+    // Merge rather than replace: this preserves progress already on this device
+    // and progress already stored in the player's account.
+    save = mergeCampaignProgress(mergeCampaignProgress(localProgress, data?.progress || {}), guestProgress);
+    campaignProgressUserId = user.id;
+    try { localStorage.removeItem(campaignStorageKey(null)); } catch (guestClearError) { console.warn("Guest campaign cleanup failed.", guestClearError); }
+    persist();
+    stats();
+    render();
+  })();
+
+  try {
+    await campaignProgressLoadPromise;
+  } finally {
+    campaignProgressLoadPromise = null;
+  }
+}
+
+// The account/auth code lives outside this game IIFE, so expose the loader it calls.
+window.loadCampaignProgress = loadCampaignProgress;
+
+/* =========================================
+   PLAYER STATS
+========================================= */
+
+function xpRankInfo(xp) {
+  const ranks = [
+    {name:"ROOKIE",min:0,next:300},
+    {name:"BRONZE",min:300,next:750},
+    {name:"SILVER",min:750,next:1300},
+    {name:"GOLD",min:1300,next:2000},
+    {name:"PLATINUM",min:2000,next:2600},
+    {name:"DIAMOND",min:2600,next:null}
+  ];
+  return [...ranks].reverse().find(rank => xp >= rank.min) || ranks[0];
+}
+
+function updateXpDisplay() {
+  const xp = Math.max(0, Number(save.xp) || 0);
+  const rank = xpRankInfo(xp);
+  $("xpTotal").textContent = xp.toLocaleString();
+  $("xpRank").textContent = rank.name;
+
+  if (rank.next === null) {
+    $("xpFill").style.width = "100%";
+    $("xpProgress").textContent = "Highest XP rank reached!";
+    return;
+  }
+
+  const progress = xp - rank.min;
+  const range = rank.next - rank.min;
+  $("xpFill").style.width = Math.min(100, progress / range * 100) + "%";
+  $("xpProgress").textContent =
+    (rank.next - xp).toLocaleString() + " XP to " +
+    ({300:"Bronze",750:"Silver",1300:"Gold",2000:"Platinum",2600:"Diamond"}[rank.next]);
+}
+
+function stats() {
+
+  const st = starTotal();
+  const ct = clearedTotal();
+  const currentScoreEl = $("currentScore");
+  if (currentScoreEl) currentScoreEl.textContent = Number.isFinite(Number(score)) ? Math.max(0, Number(score)).toLocaleString() : "0";
+
+  updateXpDisplay();
+  const totalLevels = worlds.reduce((total, world) => total + world.levels.length, 0);
+  const totalStars = totalLevels * 3;
+  $("stars").textContent = st + " / " + totalStars;
+  $("best").textContent = save.best;
+  $("clearedCount").textContent = currentUser ? ct + " / " + totalLevels + " cleared" : "";
+
+  $("fill").style.width = (ct/totalLevels*100) + "%";
+
+  $("progressText").textContent =
+    ct===totalLevels ? "Campaign complete!" : (totalLevels-ct) + " levels left";
+
+  $("rank").textContent =
+    st>=35 ? "FOCUS LEGEND" :
+    st>=22 ? "MASTERMIND" :
+    st>=10 ? "RISING STAR" :
+    "ROOKIE";
+
+  $("accuracy").textContent =
+    attempts ? Math.round(correct/attempts*100) + "%" : "—";
+
+  $("time").textContent = active ? timeLeft + "s" : "—";
+  const levelTimer = $("levelTimer");
+  if (levelTimer) {
+    const safeTime = Number.isFinite(Number(timeLeft)) ? Math.max(0, Math.ceil(Number(timeLeft))) : 0;
+    levelTimer.textContent = active ? "⏱ Time remaining: " + safeTime + "s" : "⏱ Time remaining: --";
+    levelTimer.classList.toggle("urgent", active && timeLeft <= 5);
+  }
+}
+
+/* =========================================
+   STOP CURRENT GAME
+========================================= */
+
+function stop() {
+
+  active=false;
+  clearInterval(timer);
+  timer=null;
+  timeLeft=0;
+  sharedLevelDeadline=null;
+  score=0;
+  attempts=0;
+  correct=0;
+  tiles=[];
+  targets=[];
+  selected=new Set();
+  puzzleDone=false;
+  roundsCompleted=0;
+  levelDuration=0;
+  won=false;
+
+}
+
+window.focusForgeResetSessionOnLogout = () => {
+  stop();
+  exitMissionMode();
+  $("overlay").classList.remove("show");
+  window.focusForgeRoomWaitingForResults = false;
+  window.focusForgeRoomResultsActive = false;
+  $("start").disabled = false;
+  $("continue").disabled = false;
+  $("continue").textContent = "Continue";
+  $("close").hidden = false;
+  $("status").className = "status";
+  $("status").textContent = "Choose a level and start your mission.";
+  render();
+};
+
+/* =========================================
+   DRAW WORLDS
+========================================= */
+
+function drawWorlds() {
+
+  const el = $("worlds");
+  el.innerHTML = "";
+
+  worlds.forEach((world,index)=>{
+
+    const button = document.createElement("button");
+
+    button.className =
+      "world" +
+      (wi===index ? " active" : "") +
+      (currentUser && world.levels.every((_,level)=>cleared(index,level))
+        ? " complete" : "");
+
+    button.disabled = !!world.locked || !worldProgressUnlocked(index);
+
+    button.innerHTML = `
+      <span class="emoji">${world.icon}</span>
+      <strong>${world.locked ? "🔒 " : ""}${world.name}</strong>
+      <small>${world.desc}</small>
+    `;
+
+    button.onclick = ()=>{
+
+      if(index>0 && !currentUser) {
+        showAuth("Create an account or log in to access this world.");
+        return;
+      }
+
+      wi=index;
+      li=0;
+      stop();
+      exitMissionMode();
+      render();
+    };
+
+    el.appendChild(button);
+
+  });
+}
+
+/* =========================================
+   DRAW LEVELS
+========================================= */
+
+function drawLevels() {
+
+  const el = $("levels");
+  el.innerHTML = "";
+
+  worlds[wi].levels.forEach((level,index)=>{
+
+    const button = document.createElement("button");
+
+    button.className =
+      "level" + (li===index ? " active" : "");
+
+    button.disabled = false;
+
+    // Do not reveal saved completion progress in the signed-out guest view.
+    const earned = currentUser ? (save.stars[key(wi,index)] || 0) : 0;
+
+    button.innerHTML = `
+      ${index+1}
+      <small>
+        ${"★".repeat(earned)}
+        ${currentUser ? "☆".repeat(3-earned) : "☆☆☆"}
+      </small>
+    `;
+
+    button.onclick =()=>{
+      li=index; stop(); exitMissionMode(); render();
+    };
+
+    el.appendChild(button);
+
+  });
+}
+
+
+
+/* =========================================
+   RENDER GAME
+========================================= */
+
+function render() {
+
+  drawWorlds();
+  drawLevels();
+  stats();
+
+  const world = worlds[wi];
+  const level = world.levels[li];
+
+  $("chapter").textContent =
+    `WORLD ${wi+1} · LEVEL ${li+1}`;
+
+  $("missionTitle").textContent = level[0];
+  $("missionDesc").textContent = incomingChallenge && wi === 0 && li === incomingChallenge.levelIndex
+    ? level[1] + " Friend challenge: beat " + incomingChallenge.targetScore.toLocaleString() + " points!"
+    : level[1];
+  $("worldIcon").textContent = world.icon;
+
+  $("tip").textContent = [
+    "Check both the color and shape before tapping.",
+    "Scan the board carefully; lookalikes are distractions.",
+    "Use a steady scan pattern and prioritize accuracy.",
+    "On the crowded cavern boards, scan in a consistent pattern.",
+    "At the summit, accuracy matters more than rushing."
+  ][wi];
+
+  if(!active) {
+
+    $("ruleText").textContent = "Ready for your mission?";
+    $("symbol").textContent = "✦";
+    $("symbol").style.color = "var(--gold)";
+
+    $("grid").innerHTML = "";
+    $("grid").style.gridTemplateColumns = "repeat(4,1fr)";
+
+    $("status").textContent =
+      unlocked(wi,li)
+        ? "Press Start level when you are ready."
+        : "Clear the previous level to unlock this one.";
+
+    $("start").disabled = !unlocked(wi,li);
+
+    $("start").textContent =
+      incomingChallenge && wi === 0 && li === incomingChallenge.levelIndex
+        ? "▶ Beat the " + incomingChallenge.targetScore.toLocaleString() + " point challenge"
+        : currentUser && cleared(wi,li) ? "↻ Replay level" : "▶ Start level";
+  }
+}
+
+/* =========================================
+   GENERATE PUZZLE
+========================================= */
+
+function puzzle() {
+
+  if(!active) return;
+
+  selected=new Set();
+  puzzleDone=false;
+
+  const level = worlds[wi].levels[li];
+
+  const target = {
+    color:colors[Math.random()*colors.length|0],
+    shape:shapes[Math.random()*shapes.length|0]
+  };
+
+  $("ruleText").textContent =
+    "Find every " + target.color.name + " " + target.shape.name;
+
+  $("symbol").textContent = target.shape.glyph;
+  $("symbol").style.color = target.color.hex;
+
+  tiles=[];
+
+  for(let i=0;i<level[4];i++) {
+    tiles.push({...target,match:true});
+  }
+
+  while(tiles.length<level[3]) {
+
+    const color=colors[Math.random()*colors.length|0];
+    const shape=shapes[Math.random()*shapes.length|0];
+
+    if(
+      color.name===target.color.name &&
+      shape.name===target.shape.name
+    ) continue;
+
+    tiles.push({color,shape,match:false});
+  }
+
+  for(let i=tiles.length-1;i>0;i--) {
+    const j=Math.random()*(i+1)|0;
+    [tiles[i],tiles[j]]=[tiles[j],tiles[i]];
+  }
+
+  targets=tiles.map((tile,index)=>tile.match?index:-1)
+    .filter(index=>index>=0);
+
+  const grid=$("grid");
+  grid.innerHTML="";
+
+  grid.style.gridTemplateColumns =
+    `repeat(${level[3]<=9?3:4},minmax(0,1fr))`;
+
+  tiles.forEach((tile,index)=>{
+
+    const button=document.createElement("button");
+    button.className="tile";
+
+    button.setAttribute(
+      "aria-label",
+      tile.color.name+" "+tile.shape.name
+    );
+
+    button.innerHTML=`
+      <span style="color:${tile.color.hex}">
+        ${tile.shape.glyph}
+      </span>
+    `;
+
+    button.onclick=()=>choose(index,button);
+
+    grid.appendChild(button);
+  });
+
+  const mistakeRule = Number.isFinite(level[5])
+    ? " · Max mistakes: " + level[5]
+    : "";
+  $("status").textContent =
+    "Round " + (roundsCompleted + 1) + "/5 · Find all " + level[4] + " targets!" + mistakeRule;
+
+  $("status").className="status";
+
+  stats();
+}
+
+/* =========================================
+   SELECT TILE
+========================================= */
+
+function choose(index,button) {
+
+  if(!active || puzzleDone || selected.has(index)) return;
+
+  const level = worlds[wi].levels[li];
+  selected.add(index);
+  attempts++;
+
+  if(tiles[index].match) {
+
+    correct++;
+    const safeTimeLeft = Number.isFinite(Number(timeLeft)) ? Math.max(0, Number(timeLeft)) : 0;
+    const safeLevelDuration = Number.isFinite(Number(levelDuration)) ? Math.max(1, Number(levelDuration)) : 1;
+    const pointsForThisTarget = Math.max(10, Math.ceil(100 * (safeTimeLeft / safeLevelDuration)));
+    score = (Number.isFinite(Number(score)) ? Number(score) : 0) + pointsForThisTarget;
+    button.className="tile correct";
+    button.textContent="✓";
+
+  } else {
+
+    score=Math.max(0,(Number.isFinite(Number(score)) ? Number(score) : 0)-50);
+    const wrongPickPenalty = Number.isFinite(Number(level[6])) ? Math.max(0, Number(level[6])) : 2;
+    if (Number.isFinite(Number(sharedLevelDeadline))) {
+      sharedLevelDeadline = Math.max(Date.now(), Number(sharedLevelDeadline) - wrongPickPenalty * 1000);
+      timeLeft = Math.max(0, Math.ceil((sharedLevelDeadline - Date.now()) / 1000));
+    } else {
+      timeLeft = Math.max(0, (Number.isFinite(Number(timeLeft)) ? Number(timeLeft) : 0) - wrongPickPenalty);
+    }
+    button.className="tile wrong";
+    button.textContent="×";
+
+  }
+
+  button.disabled=true;
+  stats();
+
+  // Worlds 4 and 5 add a limited-mistake rule. Older worlds have no limit.
+  const mistakeLimit = level[5];
+  const mistakesMade = attempts - correct;
+  if (Number.isFinite(mistakeLimit) && mistakesMade > mistakeLimit) {
+    finish(false);
+    return;
+  }
+
+  if (typeof window.focusForgeRoomScore === "function") {
+    window.focusForgeRoomScore(score, false);
+  }
+
+  const remaining =
+    targets.filter(target=>!selected.has(target)).length;
+
+  if(!remaining) {
+
+    puzzleDone=true;
+
+    [...$("grid").children].forEach(tile=>{
+      tile.disabled=true;
+    });
+
+    roundsCompleted++;
+    if(roundsCompleted < 5) {
+      $("status").textContent =
+        "Round " + roundsCompleted + "/5 complete! Next round...";
+      $("status").className="status good";
+      puzzle();
+    } else {
+      finish(true);
+    }
+
+  } else {
+
+    $("status").textContent =
+      tiles[index].match
+        ? remaining+" target(s) remaining."
+        : "Not a match — check color and shape.";
+
+    $("status").className =
+      tiles[index].match ? "status" : "status bad";
+  }
+
+  if(timeLeft<=0) finish(false);
+}
+
+/* =========================================
+   MISSION MODE
+========================================= */
+
+function enterMissionMode() {
+
+  document.body.classList.add("mission-mode");
+  $("restart").textContent="↩ Exit mission";
+
+  if(document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(()=>{});
+  }
+}
+
+function exitMissionMode() {
+
+  document.body.classList.remove("mission-mode");
+  $("restart").textContent="↩ Level map";
+
+  if(document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(()=>{});
+  }
+}
+
+/* =========================================
+   START LEVEL
+========================================= */
+
+function start(sharedStartAt = null) {
+
+  if(wi>0 && !currentUser) {
+    showAuth("Log in to play Worlds 2 and 3.");
+    return;
+  }
+
+  if(!unlocked(wi,li)) return;
+
+  enterMissionMode();
+  stop();
+  const campaignTimer = $("levelTimer");
+  if (campaignTimer) { campaignTimer.style.display = "block"; campaignTimer.style.visibility = "visible"; }
+
+  active=true;
+  if (typeof gtag === "function") gtag("event", "focusforge_level_start", { world: wi + 1, level: li + 1, guest: !currentUser });
+
+  const level=worlds[wi].levels[li];
+  levelDuration=level[2];
+  roundsCompleted=0;
+  const requestedStartAt = sharedStartAt !== null && sharedStartAt !== undefined
+    ? Number(sharedStartAt)
+    : null;
+  sharedLevelDeadline = Number.isFinite(requestedStartAt)
+    ? requestedStartAt + level[2] * 1000
+    : Date.now() + level[2] * 1000;
+  if (!Number.isFinite(sharedLevelDeadline)) sharedLevelDeadline = Date.now() + level[2] * 1000;
+  timeLeft = Math.max(0, Math.ceil((sharedLevelDeadline - Date.now()) / 1000));
+
+  $("start").disabled=true;
+  $("start").textContent="Mission in progress…";
+
+  puzzle();
+
+  timer=setInterval(()=>{
+
+    if (!Number.isFinite(Number(sharedLevelDeadline))) {
+      sharedLevelDeadline = Date.now() + Math.max(1, Number(levelDuration) || 1) * 1000;
+    }
+    timeLeft = Math.max(0, Math.ceil((sharedLevelDeadline - Date.now()) / 1000));
+    stats();
+
+    if(timeLeft<=0) finish(false);
+
+  },200);
+}
+
+
+/* Expose a consistent campaign level for synchronized room starts. */
+window.focusForgeStartRoomLevel = (worldIndex, levelIndex, startAt = null) => {
+  if (!currentUser) return;
+  wi = Math.max(0, Math.min(2, Number(worldIndex) || 0));
+  li = Math.max(0, Math.min(4, Number(levelIndex) || 0));
+  stop();
+  exitMissionMode();
+  render();
+  start(startAt);
+};
+
+/* =========================================
+   FINISH LEVEL
+========================================= */
+
+function finish(success) {
+
+  if(!active) return;
+
+  $("challengeFriend").hidden = true;
+  active=false;
+  clearInterval(timer);
+  timer=null;
+
+  [...$("grid").children].forEach(tile=>{
+    tile.disabled=true;
+  });
+
+  won=success;
+  $("start").disabled=false;
+
+  const accuracy=attempts ? correct/attempts : 0;
+
+  score = Number.isFinite(Number(score)) ? Number(score) : 0;
+  save.best = Number.isFinite(Number(save.best)) ? Number(save.best) : 0;
+  save.xp = Number.isFinite(Number(save.xp)) ? Number(save.xp) : 0;
+  attempts = Number.isFinite(Number(attempts)) ? Number(attempts) : 0;
+  correct = Number.isFinite(Number(correct)) ? Number(correct) : 0;
+
+  if(success) {
+
+    const stars =
+      timeLeft>=worlds[wi].levels[li][2]*.45 && accuracy>=.85 ? 3 :
+      accuracy>=.65 ? 2 : 1;
+
+    const levelKey = key(wi,li);
+    const firstClear = !save.cleared[levelKey];
+    const completedLevelName = worlds[wi].levels[li][0];
+    const worldWasAlreadyComplete = worlds[wi].levels.every((_, levelIndex) =>
+      Boolean(save.cleared[key(wi,levelIndex)])
+    );
+
+    if (typeof gtag === "function") gtag("event", "focusforge_level_complete", { world: wi + 1, level: li + 1, score: score, stars: stars, guest: !currentUser });
+    save.cleared[levelKey]=true;
+
+    const worldJustCompleted = !worldWasAlreadyComplete &&
+      worlds[wi].levels.every((_, levelIndex) =>
+        Boolean(save.cleared[key(wi,levelIndex)])
+      );
+
+    save.stars[levelKey]=Math.max(
+      save.stars[levelKey]||0,
+      stars
+    );
+
+    const xpEarned = firstClear ? 100 + stars * 25 : 0;
+    if (firstClear && !save.xpLevels[levelKey]) {
+      save.xp = (Number(save.xp) || 0) + xpEarned;
+      save.xpLevels[levelKey] = true;
+    }
+
+    save.best=Math.max(save.best,score);
+
+    persist();
+
+    // Save the score and level to the global leaderboard.
+    const globalLevel=(wi*5)+li+1;
+
+    if(currentUser) {
+      saveLeaderboardScore(score,globalLevel);
+    }
+
+    $("challengeFriend").hidden = wi !== 0;
+  $("challengeFriend").onclick = async () => {
+    if (wi !== 0) {
+      $("resultText").textContent += " Friend challenges are currently available for World 1 only.";
+      return;
+    }
+    const challengeUrl = new URL(window.location.origin + window.location.pathname);
+    challengeUrl.searchParams.set("challenge", "1");
+    challengeUrl.searchParams.set("world", "1");
+    challengeUrl.searchParams.set("level", String(li + 1));
+    challengeUrl.searchParams.set("score", String(Math.max(0, Math.floor(Number(score) || 0))));
+    const challengeText = "Can you beat my " + Math.max(0, Math.floor(Number(score) || 0)).toLocaleString() +
+      " score on World 1, Level " + (li + 1) + " in FocusForge Quest? Play as a guest: " + challengeUrl.toString();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Can you beat my FocusForge score?", text: challengeText, url: challengeUrl.toString() });
+      } catch (shareError) {
+        if (shareError?.name === "AbortError") return;
+        console.warn("Share failed; trying clipboard.", shareError);
+        try { await navigator.clipboard.writeText(challengeText); $("resultText").textContent += " Challenge link copied—send it to a friend!"; }
+        catch (copyError) { window.prompt("Copy this challenge:", challengeText); }
+      }
+    } else if (navigator.clipboard?.writeText) {
+      try { await navigator.clipboard.writeText(challengeText); $("resultText").textContent += " Challenge link copied—send it to a friend!"; }
+      catch (copyError) { window.prompt("Copy this challenge:", challengeText); }
+    } else {
+      window.prompt("Copy this challenge:", challengeText);
+    }
+  };
+  $("resultIcon").textContent =
+      stars===3 ? "🏆" : stars===2 ? "🌟" : "⭐";
+
+    $("resultTitle").textContent = worldJustCompleted
+      ? "WORLD COMPLETED! 🎉"
+      : "LEVEL COMPLETED!";
+
+    const completionMessage = worldJustCompleted
+      ? `You completed ${worlds[wi].name} and finished all ${worlds[wi].levels.length} levels in this world! `
+      : `You completed ${completedLevelName}! `;
+
+    const accountNudge = !currentUser && wi === 0 && li === 4
+      ? " Create a free account to unlock World 2 and Worlds beyond!"
+      : "";
+    const challengeResult = incomingChallenge && wi === 0 && li === incomingChallenge.levelIndex
+      ? (score > incomingChallenge.targetScore
+          ? " You beat your friend's challenge by " + (score - incomingChallenge.targetScore).toLocaleString() + " points!"
+          : score === incomingChallenge.targetScore
+            ? " You tied the challenge score! Try again to beat it."
+            : " Your friend's score is still ahead by " + (incomingChallenge.targetScore - score).toLocaleString() + " points. Try again!")
+        + " Want to save your progress and keep competing? You can create an account after playing."
+      : "";
+    $("resultText").textContent =
+      completionMessage +
+      `You earned ${stars} star(s), scored ${score}, and had ${Math.round(accuracy*100)}% accuracy. ${xpEarned ? "You earned " + xpEarned + " XP!" : "This level was already cleared, so no bonus XP this time."} Your total is ${save.xp} XP.` +
+      accountNudge +
+      challengeResult;
+
+    $("continue").textContent =
+      !currentUser && wi === 0 && li === 4
+        ? "Unlock World 2 ➜"
+        : hasNext() ? "Next level ➜" : "Campaign complete";
+
+    $("status").textContent="Level cleared! Star rating saved.";
+    $("status").className="status good";
+
+  } else {
+
+    const mistakeLimit = worlds[wi].levels[li][5];
+    const mistakesMade = attempts - correct;
+    const failedByMistakes = Number.isFinite(mistakeLimit) && mistakesMade > mistakeLimit;
+    $("resultIcon").textContent = failedByMistakes ? "🎯" : "⏱️";
+    $("resultTitle").textContent = failedByMistakes ? "TOO MANY MISTAKES!" : "TIME UP!";
+
+    $("resultText").textContent = failedByMistakes
+      ? `You made ${mistakesMade} mistakes, but this level allows only ${mistakeLimit}. You scored ${score}. Reset your focus and try again.`
+      : `You scored ${score} with ${attempts?Math.round(accuracy*100):0}% accuracy. Retry and see if you can clear the level.`;
+
+    $("continue").textContent="Retry level";
+
+    $("status").textContent = failedByMistakes
+      ? "Mistake limit exceeded. Try again with greater accuracy."
+      : "Time ran out. Try the level again.";
+    $("status").className="status bad";
+  }
+
+  stats();
+
+
+  const multiplayerMatch =
+    typeof window.focusForgeRoomScore === "function" &&
+    window.focusForgeRoomScore(score, true) === true;
+
+  if (multiplayerMatch) {
+    window.focusForgeRoomWaitingForResults = true;
+    window.focusForgeRoomResultsActive = false;
+    $("resultIcon").textContent = "⏳";
+    $("resultTitle").textContent = "MATCH FINISHED";
+    $("resultText").textContent =
+      `You scored ${score} points. Waiting for the other players to finish...`;
+    $("continue").textContent = "Waiting for players...";
+    $("continue").disabled = true;
+    $("close").hidden = true;
+  } else {
+    $("continue").disabled = false;
+    $("close").hidden = false;
+  }
+
+  $("overlay").classList.add("show");
+}
+
+/* =========================================
+   CHECK NEXT LEVEL
+========================================= */
+
+function hasNext() {
+  return li<4 || wi<2;
+}
+
+/* =========================================
+   CONTINUE GAME
+========================================= */
+
+function continueGame() {
+
+  $("overlay").classList.remove("show");
+
+  if(!won) {
+    start();
+    return;
+  }
+
+  if(li<4) {
+    li++;
+  } else if(wi<2) {
+    wi++;
+    li=0;
+  } else {
+    stop();
+    exitMissionMode();
+    render();
+    return;
+  }
+
+  if(wi>0 && !currentUser) {
+
+    wi=0;
+    li=4;
+
+    stop();
+    exitMissionMode();
+    render();
+
+    showAuth("Log in to continue into the next world.");
+    return;
+  }
+
+  stop();
+  render();
+}
+
+/* =========================================
+   GAME BUTTON EVENTS
+========================================= */
+
+$("start").onclick=start;
+
+$("restart").onclick=()=>{
+
+  stop();
+  exitMissionMode();
+  render();
+
+};
+
+$("continue").onclick=()=>{
+  if (window.focusForgeRoomResultsActive) {
+    window.focusForgeRoomResultsActive = false;
+    window.focusForgeRoomWaitingForResults = false;
+    $("overlay").classList.remove("show");
+    $("continue").disabled = false;
+    $("close").hidden = false;
+    stop();
+    exitMissionMode();
+    render();
+    return;
+  }
+  continueGame();
+};
+
+$("close").onclick=()=>{
+
+  $("overlay").classList.remove("show");
+  stop();
+  exitMissionMode();
+  render();
+
+};
+
+$("overlay").onclick=event=>{
+
+  if ((window.focusForgeRoomWaitingForResults || window.focusForgeRoomResultsActive) &&
+      event.target === $("overlay")) return;
+
+  if(event.target===$("overlay")) {
+
+    $("overlay").classList.remove("show");
+    stop();
+    exitMissionMode();
+    render();
+
+  }
+};
+
+/* =========================================
+   RESET PROGRESS
+========================================= */
+
+$("resetProgress").onclick=()=>{
+
+  if(confirm("Reset all unlocked levels and stars on this browser?")) {
+
+    save={
+      cleared:{},
+      stars:{},
+      best:0,
+      xp:0,
+      xpLevels:{}
+    };
+
+    persist();
+
+    wi=0;
+    li=0;
+
+    stop();
+    exitMissionMode();
+    render();
+  }
+};
+
+/* =========================================
+   INITIALIZE GAME
+========================================= */
+
+render();
+
+// A valid World 1 challenge link opens directly into its exact level for guests.
+if (incomingChallenge) {
+  setTimeout(() => {
+    if (!active && wi === 0 && li === incomingChallenge.levelIndex) start();
+  }, 0);
+}
+
+// New and returning visitors land on the level map unless they opened a valid challenge link.
+
+})(); // End game
+
+
+/* =========================================
+   MULTIPLAYER ROOMS
+   Uses Supabase Realtime Presence + Broadcast.
+========================================= */
+(() => {
+  const room = {
+    channel: null,
+    code: null,
+    hostId: null,
+    isHost: false,
+    players: {},
+    scores: {},
+    countdown: null,
+    roundTimer: null,
+    lobbyTimer: null,
+    roomId: null,
+    isPublic: false,
+    lobbyDeadline: null,
+    roomStatus: "waiting",
+    finishedPlayers: {},
+    matchStarted: false,
+    resultsShown: false
+  };
+
+  const roomText = (message) => { $("roomMessage").textContent = message; };
+
+  function maybeShowMultiplayerResults() {
+    if (!room.channel || !room.matchStarted || room.resultsShown) return;
+    if (currentUser && !room.players[currentUser.id]) {
+      room.players[currentUser.id] = { username: currentUsername || "Player", score: room.scores[currentUser.id] || 0 };
+    }
+    const playerIds = Object.keys(room.players);
+    if (!playerIds.length || !playerIds.every(id => room.finishedPlayers[id])) return;
+
+    const standings = playerIds.map(id => ({
+      id,
+      username: room.players[id]?.username || "Player",
+      score: Number(room.scores[id] ?? room.players[id]?.score) || 0
+    })).sort((a,b) => b.score-a.score || a.username.localeCompare(b.username));
+    const me = standings.find(player => player.id === currentUser?.id);
+    if (!me) return;
+
+    const place = 1 + standings.filter(player => player.score > me.score).length;
+    const tied = standings.filter(player => player.score === me.score).length > 1;
+    const winner = standings[0];
+    const ordinal = place === 1 ? "1ST" : place === 2 ? "2ND" : place === 3 ? "3RD" : place + "TH";
+
+    room.resultsShown = true;
+    room.matchStarted = false;
+    $("challengeFriend").hidden = true;
+    window.focusForgeRoomWaitingForResults = false;
+    window.focusForgeRoomResultsActive = true;
+    $("resultIcon").textContent = place === 1 ? "🏆" : place === 2 ? "🥈" : place === 3 ? "🥉" : "🎖️";
+    $("resultTitle").textContent = place === 1 ? (tied ? "YOU TIED FOR 1ST!" : "YOU WON!") : "YOU FINISHED " + ordinal + " PLACE!";
+    $("resultText").textContent = place === 1
+      ? `You finished with ${me.score} points. ${standings.length} player(s) competed. Congratulations!`
+      : `You placed ${place} of ${standings.length} with ${me.score} points. ${winner.username} finished first with ${winner.score} points.`;
+    $("continue").textContent = "Return to room";
+    $("continue").disabled = false;
+    $("close").hidden = true;
+    $("roomRoundClock").textContent = "Match finished · final scores are ready.";
+    $("overlay").classList.add("show");
+  }
+
+  function roomRoster() {
+    const roster = $("roomRoster");
+    roster.innerHTML = "";
+    const entries = Object.values(room.players);
+    if (!entries.length) {
+      roster.textContent = "Waiting for players to join...";
+      return;
+    }
+    entries.sort((a,b) => (b.score || 0) - (a.score || 0));
+    entries.forEach((player,index) => {
+      const row = document.createElement("div");
+      row.className = "room-player";
+      const name = document.createElement("span");
+      name.textContent = (index === 0 && (player.score || 0) > 0 ? "🏅 " : "") + player.username;
+      const points = document.createElement("b");
+      points.textContent = (player.score || 0) + " pts";
+      row.append(name, points);
+      roster.appendChild(row);
+    });
+  }
+
+  function updateRoomUI() {
+    const inRoom = !!room.channel;
+    $("roomEntryControls").hidden = inRoom;
+    $("roomActive").hidden = !inRoom;
+    $("activeRoomCode").textContent = room.code || "------";
+    $("roomHostLabel").textContent = room.isPublic
+      ? "Public matchmaking · up to 5 players."
+      : room.isHost
+        ? "You are the room host."
+        : "The room host controls when the round starts.";
+    $("startRoomRoundBtn").hidden = room.isPublic || !room.isHost;
+    roomRoster();
+  }
+
+  async function sendRoomEvent(event, payload) {
+    if (!room.channel) return;
+    await room.channel.send({
+      type: "broadcast",
+      event: "room_event",
+      payload: { event, ...payload }
+    });
+  }
+
+  function startRoomClock(startAt, durationSeconds = 35) {
+    clearInterval(room.roundTimer);
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((startAt + durationSeconds * 1000 - Date.now()) / 1000));
+      $("roomRoundClock").textContent = remaining > 0
+        ? "Timed round in progress · " + remaining + "s remaining"
+        : "Round timer finished. Check the scores above.";
+      if (remaining <= 0) clearInterval(room.roundTimer);
+    };
+    tick();
+    room.roundTimer = setInterval(tick, 250);
+  }
+
+  async function handleRoomEvent(payload) {
+    if (!payload || !payload.event) return;
+    if (payload.event === "round_start") {
+      room.finishedPlayers = {};
+      room.resultsShown = false;
+      room.matchStarted = true;
+      window.focusForgeRoomWaitingForResults = false;
+      window.focusForgeRoomResultsActive = false;
+      if (room.isPublic) { room.roomStatus = "started"; clearInterval(room.lobbyTimer); }
+      const delay = Math.max(0, Number(payload.startAt) - Date.now());
+      $("roomRoundClock").textContent = "Round starts in 3 seconds...";
+      startRoomClock(Number(payload.startAt), Number(payload.durationSeconds) || 35);
+      clearTimeout(room.countdown);
+      room.countdown = setTimeout(() => {
+        if (room.channel) window.focusForgeStartRoomLevel(Number(payload.worldIndex) || 0, Number(payload.levelIndex) || 0, Number(payload.startAt));
+      }, delay);
+    } else if (payload.event === "score_update") {
+      room.scores[payload.userId] = Number(payload.score) || 0;
+      if (!room.players[payload.userId]) {
+        room.players[payload.userId] = { username: "Player", score: room.scores[payload.userId] };
+      } else {
+        room.players[payload.userId].score = room.scores[payload.userId];
+      }
+      if (payload.final) {
+        room.finishedPlayers[payload.userId] = true;
+        $("roomRoundClock").textContent = "A player has finished their round.";
+      }
+      roomRoster();
+      maybeShowMultiplayerResults();
+    } else if (payload.event === "round_end") {
+      $("roomRoundClock").textContent = "The host ended the round.";
+    }
+  }
+
+  async function connectToRoom(code, hostId, isHost, options = {}) {
+    if (room.channel) await leaveRoom(false);
+    room.code = code;
+    room.hostId = hostId;
+    room.isHost = isHost;
+    room.roomId = options.roomId || null;
+    room.isPublic = !!options.isPublic;
+    room.lobbyDeadline = options.countdownStartedAt ? new Date(options.countdownStartedAt).getTime() + 30000 : null;
+    room.roomStatus = options.status || "waiting";
+    room.players = {};
+    room.scores = {};
+    room.finishedPlayers = {};
+    room.matchStarted = false;
+    room.resultsShown = false;
+    const channel = supabaseClient.channel("focusforge-room-" + code, {
+      config: {
+        broadcast: { self: true },
+        presence: { key: currentUser.id }
+      }
+    });
+    room.channel = channel;
+
+    channel
+      .on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState();
+        const next = {};
+        Object.values(state).flat().forEach(p => {
+          if (p.user_id) {
+            next[p.user_id] = {
+              username: p.username || "Player",
+              score: room.scores[p.user_id] || 0
+            };
+          }
+        });
+        room.players = next;
+        roomRoster();
+        maybeShowMultiplayerResults();
+        if (room.isPublic) refreshPublicLobby();
+      })
+      .on("broadcast", { event: "room_event" }, ({ payload }) => {
+        handleRoomEvent(payload);
+      });
+
+    channel.subscribe(async status => {
+      if (status === "SUBSCRIBED") {
+        await channel.track({
+          user_id: currentUser.id,
+          username: currentUsername || "Player",
+          joined_at: new Date().toISOString()
+        });
+        updateRoomUI();
+        roomText(room.isPublic ? "You are in a public match. Waiting for players..." : "Connected! Share the room code with your friends.");
+        if (room.isPublic) refreshPublicLobby();
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        roomText("Could not connect to the room. Check your connection and try again.");
+      }
+    });
+    updateRoomUI();
+  }
+
+  async function leaveRoom(showMessage = true) {
+    clearTimeout(room.countdown);
+    clearInterval(room.roundTimer);
+    clearInterval(room.lobbyTimer);
+    const oldRoomId = room.roomId;
+    const wasPublic = room.isPublic;
+    if (room.channel) {
+      const old = room.channel;
+      room.channel = null;
+      await supabaseClient.removeChannel(old);
+    }
+    if (wasPublic && oldRoomId && currentUser) {
+      const { error } = await supabaseClient.rpc("leave_public_room", { p_room_id: oldRoomId });
+      if (error) console.warn("Public room leave cleanup:", error.message);
+    }
+    room.code = null;
+    room.hostId = null;
+    room.isHost = false;
+    room.roomId = null;
+    room.isPublic = false;
+    room.lobbyDeadline = null;
+    room.roomStatus = "waiting";
+    room.players = {};
+    room.scores = {};
+    room.finishedPlayers = {};
+    room.matchStarted = false;
+    room.resultsShown = false;
+    window.focusForgeRoomWaitingForResults = false;
+    window.focusForgeRoomResultsActive = false;
+    updateRoomUI();
+    $("roomRoundClock").textContent = "Waiting for the host to start a round.";
+    if (showMessage) roomText("You left the room.");
+  }
+
+  function generateRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, byte => chars[byte % chars.length]).join("");
+  }
+
+
+  async function refreshPublicLobby() {
+    if (!room.isPublic || !room.roomId || !room.channel) return;
+    const { data, error } = await supabaseClient
+      .from("multiplayer_rooms")
+      .select("player_count,status,countdown_started_at,started_at")
+      .eq("id", room.roomId)
+      .maybeSingle();
+    if (error || !data) return;
+    room.roomStatus = data.status;
+    const count = Number(data.player_count) || 0;
+    const startAt = data.countdown_started_at ? new Date(data.countdown_started_at).getTime() : null;
+    room.lobbyDeadline = startAt ? startAt + 30000 : null;
+    clearInterval(room.lobbyTimer);
+    if (data.status === "started") {
+      $("roomRoundClock").textContent = "Match started · room closed to new players.";
+      return;
+    }
+    if (count < 2 || !room.lobbyDeadline) {
+      $("roomRoundClock").textContent = "Public lobby · " + count + "/5 players · waiting for at least 2 players.";
+      return;
+    }
+    const tick = () => {
+      const seconds = Math.max(0, Math.ceil((room.lobbyDeadline - Date.now()) / 1000));
+      $("roomRoundClock").textContent = "Public lobby · " + count + "/5 players · game starts in " + seconds + "s";
+      if (seconds <= 0) {
+        clearInterval(room.lobbyTimer);
+        beginPublicMatch();
+      }
+    };
+    tick();
+    room.lobbyTimer = setInterval(tick, 250);
+  }
+
+  async function beginPublicMatch() {
+    if (!room.isPublic || !room.roomId || !room.channel || room.publicStartInProgress) return;
+    room.publicStartInProgress = true;
+    try {
+      let result;
+      // The browser countdown and Supabase's clock can differ slightly.
+      // Retry briefly if the database has not quite reached the 30-second mark.
+      for (let attempt = 0; attempt < 6; attempt++) {
+        result = await supabaseClient.rpc("start_public_room", { p_room_id: room.roomId });
+        if (!result.error) break;
+        const message = result.error.message || "";
+        if (!message.includes("30-second lobby countdown has not finished") || attempt === 5) {
+          throw result.error;
+        }
+        $("roomRoundClock").textContent = "Lobby countdown finished · starting match...";
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        if (!room.isPublic || !room.roomId || !room.channel) return;
+      }
+      const { data } = result;
+      if (data?.started_by_me) {
+        const startAt = Date.now() + 3000;
+        await sendRoomEvent("round_start", {
+          startAt, worldIndex: 0, levelIndex: 0, durationSeconds: 35
+        });
+        handleRoomEvent({ event: "round_start", startAt, worldIndex: 0, levelIndex: 0, durationSeconds: 35 });
+      } else if (data?.status === "started") {
+        $("roomRoundClock").textContent = "Match started · waiting for the round signal...";
+      }
+    } catch (error) {
+      console.error("Public match start error:", error);
+      roomText(error.message || "Could not start the public match. Please leave and rejoin.");
+    } finally {
+      room.publicStartInProgress = false;
+    }
+  }
+
+  async function joinPublicRoom() {
+    if (!currentUser) {
+      showAuth("Please sign in before joining public matchmaking.");
+      return;
+    }
+    $("joinPublicRoomBtn").disabled = true;
+    roomText("Finding the public room with the fewest players...");
+    try {
+      if (room.channel) await leaveRoom(false);
+      const { data, error } = await supabaseClient.rpc("join_public_room");
+      if (error) throw error;
+      if (!data?.room_code) throw new Error("No public room could be found. Please try again.");
+      await connectToRoom(
+        data.room_code,
+        data.host_user_id,
+        data.host_user_id === currentUser.id,
+        {
+          roomId: data.room_id,
+          isPublic: true,
+          countdownStartedAt: data.countdown_started_at,
+          status: data.status
+        }
+      );
+      $("roomRoundClock").textContent = "Public lobby · " + data.player_count + "/5 players.";
+      refreshPublicLobby();
+    } catch (error) {
+      console.error("Public matchmaking error:", error);
+      roomText(error.message || "Could not join public matchmaking.");
+    } finally {
+      $("joinPublicRoomBtn").disabled = false;
+    }
+  }
+
+  async function createRoom() {
+    if (!currentUser) {
+      showAuth("Please sign in before creating a multiplayer room.");
+      return;
+    }
+    $("createRoomBtn").disabled = true;
+    roomText("Creating your room...");
+    try {
+      let code = generateRoomCode();
+      let created = false;
+      for (let attempt = 0; attempt < 3 && !created; attempt++) {
+        const { error } = await supabaseClient.from("multiplayer_rooms").insert({
+          room_code: code,
+          host_id: currentUser.id,
+          host_user_id: currentUser.id
+        });
+        if (!error) created = true;
+        else if (error.code !== "23505") throw error;
+        else code = generateRoomCode();
+      }
+      if (!created) throw new Error("Could not generate a unique room code. Try again.");
+      await connectToRoom(code, currentUser.id, true);
+    } catch (error) {
+      console.error("Create room error:", error);
+      roomText(error.message || "Could not create the room. Run the multiplayer SQL setup first.");
+    } finally {
+      $("createRoomBtn").disabled = false;
+    }
+  }
+
+  async function joinRoom() {
+    if (!currentUser) {
+      showAuth("Please sign in before joining a multiplayer room.");
+      return;
+    }
+    const code = $("roomCodeInput").value.trim().toUpperCase();
+    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
+      roomText("Enter a valid six-character room code.");
+      return;
+    }
+    $("joinRoomBtn").disabled = true;
+    roomText("Looking for room...");
+    try {
+      const { data, error } = await supabaseClient
+        .from("multiplayer_rooms")
+        .select("room_code,host_user_id")
+        .eq("room_code", code)
+        .gt("expires_at", new Date().toISOString())
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Room not found or expired. Check the code with the host.");
+      await connectToRoom(code, data.host_user_id, data.host_user_id === currentUser.id);
+    } catch (error) {
+      console.error("Join room error:", error);
+      roomText(error.message || "Could not join the room.");
+    } finally {
+      $("joinRoomBtn").disabled = false;
+    }
+  }
+
+  async function startRoomRound() {
+    if (!room.channel || !room.isHost) return;
+    const startAt = Date.now() + 3000;
+    room.scores = {};
+    Object.values(room.players).forEach(player => player.score = 0);
+    roomRoster();
+    await sendRoomEvent("round_start", { startAt, worldIndex: 0, levelIndex: 0, durationSeconds: 35 });
+  }
+
+  window.focusForgeRoomScore = (score, final) => {
+    if (!room.channel || !currentUser) return false;
+    const value = Number(score) || 0;
+    room.scores[currentUser.id] = value;
+    if (!room.players[currentUser.id]) {
+      room.players[currentUser.id] = { username: currentUsername || "Player", score: value };
+    } else {
+      room.players[currentUser.id].score = value;
+    }
+    if (final) room.finishedPlayers[currentUser.id] = true;
+    roomRoster();
+    sendRoomEvent("score_update", {
+      userId: currentUser.id,
+      score: value,
+      final: !!final
+    }).then(() => maybeShowMultiplayerResults());
+    return true;
+  };
+
+  $("joinPublicRoomBtn").addEventListener("click", joinPublicRoom);
+  $("createRoomBtn").addEventListener("click", createRoom);
+  $("joinRoomBtn").addEventListener("click", joinRoom);
+  $("startRoomRoundBtn").addEventListener("click", startRoomRound);
+  $("leaveRoomBtn").addEventListener("click", () => leaveRoom());
+  $("roomCodeInput").addEventListener("input", event => {
+    event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0,6);
+  });
+
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
+    if (!session?.user && room.channel) leaveRoom();
+    if (!session?.user) roomText("Sign in to create or join a room.");
+  });
+})();
+
+checkSession();
