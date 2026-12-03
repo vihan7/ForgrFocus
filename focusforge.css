@@ -418,6 +418,47 @@ button:disabled {cursor:not-allowed}
 .google-btn:disabled {opacity:.65;cursor:wait}
 .google-icon {font-weight:900;font-size:1.1rem;color:#4285f4}
 
+.lazar-signin-btn {
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:13px;
+  margin:14px 0 10px;
+  padding:14px 16px;
+  border:1px solid rgba(103,232,249,.55);
+  border-radius:14px;
+  background:linear-gradient(115deg,rgba(31,75,105,.95),rgba(31,48,83,.98));
+  color:var(--text);
+  text-align:left;
+  cursor:pointer;
+  box-shadow:0 8px 24px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.08);
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.lazar-signin-btn:hover {
+  transform:translateY(-2px);
+  border-color:var(--cyan);
+  box-shadow:0 10px 28px rgba(0,0,0,.25),0 0 18px rgba(103,232,249,.12);
+}
+.lazar-signin-btn:focus-visible {outline:2px solid var(--cyan);outline-offset:3px}
+.lazar-signin-icon {
+  width:42px;height:42px;flex:0 0 42px;
+  display:grid;place-items:center;
+  border-radius:12px;background:rgba(103,232,249,.13);
+  font-size:1.35rem;
+}
+.lazar-signin-copy {display:grid;gap:3px;flex:1;min-width:0}
+.lazar-signin-copy strong {font-size:.96rem}
+.lazar-signin-copy small {font-size:.74rem;color:#c2d5ec;line-height:1.35}
+.lazar-signin-arrow {font-size:1.25rem;color:var(--cyan);font-weight:900}
+.lazar-verify-box {
+  margin:10px 0 14px;padding:15px;
+  border:1px solid rgba(103,232,249,.3);
+  border-radius:14px;background:rgba(8,16,32,.65);
+}
+.lazar-verify-intro {margin:0 0 10px!important;font-size:.84rem}
+.lazar-verify-box > p strong {color:var(--text)}
+.lazar-verify-box .btn {margin-top:10px}
+
 .auth-divider {
   display:flex;
   align-items:center;
