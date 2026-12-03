@@ -1043,9 +1043,9 @@ const worlds = [
   levels:[
     ["Crowded Streets","More tiles, more distractions.",30,16,4],
     ["Double Check","Targets hide among lookalikes.",28,16,5],
-    ["Fast Lane","Beat a shorter timer.",25,16,5],
-    ["Focus Tunnel","A crowded board, strict goal.",25,20,5],
-    ["City Champion","Prove your strategy.",25,20,6]
+    ["Fast Lane","Beat a shorter timer and avoid marked decoys.",25,16,5,undefined,undefined,"decoy"],
+    ["Focus Tunnel","Find two different target combinations.",25,20,5,undefined,undefined,"dual-rule"],
+    ["City Champion","Match the exact shape, color, and rotation.",25,20,6,undefined,undefined,"rotating"]
   ]
 },
 {
@@ -1054,10 +1054,10 @@ const worlds = [
   desc:"Master the challenge",
   levels:[
     ["Orbit One","A larger field of shapes.",24,20,6],
-    ["Nebula Noise","Find targets on a packed board.",23,20,7],
-    ["Star Switch","A new target every puzzle.",22,20,7],
-    ["Cosmic Trial","High challenge, limited time.",21,20,8],
-    ["Focus Legend","The final campaign challenge!",20,20,8]
+    ["Nebula Noise","Study the board before the tiles disappear.",23,20,7,undefined,undefined,"memory"],
+    ["Star Switch","Spot the exact shape and orientation.",22,20,7,undefined,undefined,"rotating"],
+    ["Cosmic Trial","Track two target combinations at once.",21,20,8,undefined,undefined,"dual-rule"],
+    ["Focus Legend","Remember the board and find every target.",20,20,8,undefined,undefined,"memory"]
   ]
 },
 {
@@ -1066,10 +1066,10 @@ const worlds = [
   desc:"EXTREME difficulty · Complete World 3 to enter",
   levels:[
     // Format: title, description, seconds, board size, targets, mistake limit, wrong-pick time penalty.
-    ["Crystal Entry","A packed cavern: find every target with almost no room for errors.",27,20,6,4,3],
-    ["Shimmering Paths","Lookalikes fill the board. Scan carefully before every tap.",26,20,6,3,3],
-    ["Prism Puzzles","Seven targets per round, a crowded board, and a strict clock.",25,20,7,3,3],
-    ["Hidden Geodes","The target count rises while your mistake allowance falls.",24,20,7,2,4],
+    ["Crystal Entry","A packed cavern with decoys hiding among the targets.",27,20,6,4,3,"decoy"],
+    ["Shimmering Paths","Match the exact shape, color, and rotation.",26,20,6,3,3,"rotating"],
+    ["Prism Puzzles","Track two target combinations through a crowded board.",25,20,7,3,3,"dual-rule"],
+    ["Hidden Geodes","Memorize the packed board before it hides.",24,20,7,2,4,"memory"],
     ["Cavern Champion","The first boss: five packed rounds with only one mistake allowed.",23,20,7,1,4]
   ]
 },
@@ -1078,11 +1078,11 @@ const worlds = [
   icon:"🌌",
   desc:"NIGHTMARE difficulty · Complete World 4 to enter",
   levels:[
-    ["Neon Approach","No warm-up: a packed board and only two mistakes allowed.",22,20,7,2,4],
-    ["Signal Storm","Keep your accuracy under pressure; wrong picks cost four seconds.",21,20,7,2,4],
-    ["Light Trails","Eight targets per round. One mistake can end the run.",20,20,8,1,4],
-    ["Summit Shift","Five rounds, eight targets each, and only one mistake allowed.",19,20,8,1,5],
-    ["Peak Focus","FINAL BOSS: five perfect rounds. One wrong pick ends the attempt.",18,20,8,0,5]
+    ["Neon Approach","A packed board with rapidly changing orientations.",22,20,7,2,4,"rotating"],
+    ["Signal Storm","Avoid the marked decoys while racing the clock.",21,20,7,2,4,"decoy"],
+    ["Light Trails","Find both target combinations with almost no mistakes.",20,20,8,1,4,"dual-rule"],
+    ["Summit Shift","Memorize eight targets before the board disappears.",19,20,8,1,5,"memory"],
+    ["Peak Focus","FINAL BOSS: remember each board and make no mistakes.",18,20,8,0,5,"memory"]
   ]
 }
 ];
@@ -1156,6 +1156,7 @@ let wi=0,
     targets=[],
     currentPuzzleModel=null,
     currentPuzzleType="classic",
+    puzzleRevealTimer=null,
     selected=new Set(),
     puzzleDone=false,
     roundsCompleted=0,
@@ -1380,6 +1381,8 @@ function stop() {
   correct=0;
   tiles=[];
   targets=[];
+  if (puzzleRevealTimer !== null) clearTimeout(puzzleRevealTimer);
+  puzzleRevealTimer = null;
   currentPuzzleModel=null;
   currentPuzzleType="classic";
   selected=new Set();
@@ -1552,6 +1555,11 @@ function render() {
 function puzzle() {
   if (!active) return;
 
+  if (puzzleRevealTimer !== null) {
+    clearTimeout(puzzleRevealTimer);
+    puzzleRevealTimer = null;
+  }
+
   selected = new Set();
   puzzleDone = false;
 
@@ -1571,19 +1579,23 @@ function puzzle() {
   $("ruleText").textContent = presentation.instruction;
   $("symbol").textContent = presentation.symbol;
   $("symbol").style.color = presentation.color;
+  $("symbol").style.transform = presentation.rotation
+    ? "rotate(" + presentation.rotation + "deg)"
+    : "none";
 
-  puzzleEngine.render(currentPuzzleType, {
+  const renderResult = puzzleEngine.render(currentPuzzleType, {
     grid: $("grid"),
     model: currentPuzzleModel,
     onSelect: choose,
     columns: level[3] <= 9 ? 3 : 4
   });
+  puzzleRevealTimer = renderResult?.timer ?? null;
 
   const mistakeRule = Number.isFinite(level[5])
     ? " · Max mistakes: " + level[5]
     : "";
-  $("status").textContent =
-    "Round " + (roundsCompleted + 1) + "/5 · Find all " + level[4] + " targets!" + mistakeRule;
+  $("status").textContent = presentation.status ||
+    ("Round " + (roundsCompleted + 1) + "/5 · Find all " + level[4] + " targets!" + mistakeRule);
   $("status").className = "status";
 
   stats();
