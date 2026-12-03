@@ -624,3 +624,18 @@ body.mission-mode .overlay {z-index:9999}
 .level-timer {display:none;margin:0 0 14px;padding:12px 16px;border:1px solid rgba(103,232,249,.35);border-radius:16px;background:#0b1428;color:var(--cyan);font-size:1.15rem;font-weight:900;text-align:center}
 body.mission-mode .level-timer {display:block!important;visibility:visible;opacity:1}
 .level-timer.urgent {color:var(--red);border-color:var(--red)}
+
+
+/* CLOUDFLARE TURNSTILE */
+.turnstile-wrap {
+  display:grid;
+  justify-items:center;
+  gap:6px;
+  margin:12px 0 14px;
+  padding:12px;
+  border:1px solid rgba(103,232,249,.22);
+  border-radius:14px;
+  background:rgba(8,16,32,.5);
+}
+.turnstile-help {font-size:.72rem;text-align:center}
+#turnstileWidget {min-height:65px;max-width:100%}
