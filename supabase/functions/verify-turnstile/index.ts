@@ -1,8 +1,10 @@
+import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@^2.95.0/cors";
+
 const corsHeaders = {
+  ...supabaseCorsHeaders,
+  // Keep requests restricted to the production FocusForge website.
   "Access-Control-Allow-Origin": "https://focusforger.com",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json"
+  "Content-Type": "application/json",
 };
 
 Deno.serve(async (req) => {
