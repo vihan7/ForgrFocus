@@ -161,6 +161,11 @@ p {color:var(--muted);line-height:1.55;margin:0}
 
 .level:hover:not(:disabled) {background:#223554}
 .level small {display:block;color:var(--gold);margin-top:4px}
+.level .level-number {display:block;font-size:1rem;line-height:1.1}
+.level .level-mechanic {display:block;margin-top:3px;font-size:.55rem;line-height:1.1;letter-spacing:.035em;font-weight:950}
+.level .level-mechanic.special {color:var(--cyan)}
+.level .level-mechanic.classic {color:var(--muted);opacity:.8}
+.level small {font-size:.72rem}
 .level.active {border-color:var(--cyan);background:#243a5c}
 .level:disabled {opacity:.35;cursor:not-allowed}
 
