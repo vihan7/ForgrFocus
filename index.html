@@ -83,6 +83,15 @@
     <span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms and Conditions</a> and acknowledge that I have read the <a href="/privacy/" target="_blank" rel="noopener">Privacy Notice</a>.</span>
   </label>
 
+  <button class="lazar-signin-btn" id="lazarModeBtn" type="button">
+    <span class="lazar-signin-icon" aria-hidden="true">🏫</span>
+    <span class="lazar-signin-copy">
+      <strong>Lazar Student Sign In</strong>
+      <small>Quick access for Lazar students · No email needed</small>
+    </span>
+    <span class="lazar-signin-arrow" aria-hidden="true">→</span>
+  </button>
+
   <button class="google-btn" id="googleBtn" type="button">
     <span class="google-icon">G</span>
     Continue with Google
@@ -97,23 +106,16 @@
   <button class="btn secondary" id="emailAuthToggle" type="button" aria-expanded="false">Continue with Email</button>
   <div id="emailAuthFields" hidden>
   <div class="auth-divider">EMAIL ACCOUNT OR LAZAR STUDENT</div>
-  <details style="margin:8px 0 14px">
-    <summary style="cursor:pointer;color:var(--muted)">Lazar student sign-in</summary>
-    <div style="padding-top:8px">
-    <button class="btn secondary" id="lazarModeBtn" type="button">🏫 Lazar Student</button>
-
-  <div id="lazarVerifyBox" hidden>
-    <p style="margin:12px 0 6px;">Lazar students: answer this question to create an account. No email needed.</p>
+  <div id="lazarVerifyBox" class="lazar-verify-box" hidden>
+    <p class="lazar-verify-intro">Verify that you're a Lazar student to create your account. No email address is needed.</p>
     <p><strong>Who is the French teacher listed in LMS?</strong></p>
     <input id="lazarAnswerInput" type="text"
-      placeholder="Answer the Lazar verification question"
+      placeholder="Enter your answer"
       autocomplete="off">
     <button class="btn primary" id="verifyLazarBtn" type="button">
-      Verify answer
+      Verify student access
     </button>
-    </div>
-    </div>
-  </details>
+  </div>
 
   <input id="emailInput" type="text
     placeholder="Email address (or Lazar username to log in)" autocomplete="username">
