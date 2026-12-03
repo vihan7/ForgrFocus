@@ -1005,6 +1005,9 @@ $("anonymousToggle").onchange = async () => {
 
 (() => {
 
+const puzzleEngine = window.FocusForgePuzzleEngine;
+if (!puzzleEngine) throw new Error("FocusForge puzzle engine did not load.");
+
 const colors = [
   ["BLUE","#70a4ff"],
   ["GOLD","#ffd166"],
@@ -1151,6 +1154,8 @@ let wi=0,
     correct=0,
     tiles=[],
     targets=[],
+    currentPuzzleModel=null,
+    currentPuzzleType="classic",
     selected=new Set(),
     puzzleDone=false,
     roundsCompleted=0,
@@ -1375,6 +1380,8 @@ function stop() {
   correct=0;
   tiles=[];
   targets=[];
+  currentPuzzleModel=null;
+  currentPuzzleType="classic";
   selected=new Set();
   puzzleDone=false;
   roundsCompleted=0;
@@ -1539,80 +1546,37 @@ function render() {
 
 /* =========================================
    GENERATE PUZZLE
+   Puzzle creation and tile rendering live in puzzle-engine.js.
 ========================================= */
 
 function puzzle() {
+  if (!active) return;
 
-  if(!active) return;
-
-  selected=new Set();
-  puzzleDone=false;
+  selected = new Set();
+  puzzleDone = false;
 
   const level = worlds[wi].levels[li];
+  currentPuzzleType = typeof level[7] === "string" ? level[7] : "classic";
+  currentPuzzleModel = puzzleEngine.generate(currentPuzzleType, {
+    colors,
+    shapes,
+    boardSize: level[3],
+    targetCount: level[4]
+  });
 
-  const target = {
-    color:colors[Math.random()*colors.length|0],
-    shape:shapes[Math.random()*shapes.length|0]
-  };
+  tiles = currentPuzzleModel.tiles || [];
+  targets = puzzleEngine.getTargetIndices(currentPuzzleType, currentPuzzleModel);
 
-  $("ruleText").textContent =
-    "Find every " + target.color.name + " " + target.shape.name;
+  const presentation = puzzleEngine.getPresentation(currentPuzzleType, currentPuzzleModel);
+  $("ruleText").textContent = presentation.instruction;
+  $("symbol").textContent = presentation.symbol;
+  $("symbol").style.color = presentation.color;
 
-  $("symbol").textContent = target.shape.glyph;
-  $("symbol").style.color = target.color.hex;
-
-  tiles=[];
-
-  for(let i=0;i<level[4];i++) {
-    tiles.push({...target,match:true});
-  }
-
-  while(tiles.length<level[3]) {
-
-    const color=colors[Math.random()*colors.length|0];
-    const shape=shapes[Math.random()*shapes.length|0];
-
-    if(
-      color.name===target.color.name &&
-      shape.name===target.shape.name
-    ) continue;
-
-    tiles.push({color,shape,match:false});
-  }
-
-  for(let i=tiles.length-1;i>0;i--) {
-    const j=Math.random()*(i+1)|0;
-    [tiles[i],tiles[j]]=[tiles[j],tiles[i]];
-  }
-
-  targets=tiles.map((tile,index)=>tile.match?index:-1)
-    .filter(index=>index>=0);
-
-  const grid=$("grid");
-  grid.innerHTML="";
-
-  grid.style.gridTemplateColumns =
-    `repeat(${level[3]<=9?3:4},minmax(0,1fr))`;
-
-  tiles.forEach((tile,index)=>{
-
-    const button=document.createElement("button");
-    button.className="tile";
-
-    button.setAttribute(
-      "aria-label",
-      tile.color.name+" "+tile.shape.name
-    );
-
-    button.innerHTML=`
-      <span style="color:${tile.color.hex}">
-        ${tile.shape.glyph}
-      </span>
-    `;
-
-    button.onclick=()=>choose(index,button);
-
-    grid.appendChild(button);
+  puzzleEngine.render(currentPuzzleType, {
+    grid: $("grid"),
+    model: currentPuzzleModel,
+    onSelect: choose,
+    columns: level[3] <= 9 ? 3 : 4
   });
 
   const mistakeRule = Number.isFinite(level[5])
@@ -1620,8 +1584,7 @@ function puzzle() {
     : "";
   $("status").textContent =
     "Round " + (roundsCompleted + 1) + "/5 · Find all " + level[4] + " targets!" + mistakeRule;
-
-  $("status").className="status";
+  $("status").className = "status";
 
   stats();
 }
@@ -1630,15 +1593,18 @@ function puzzle() {
    SELECT TILE
 ========================================= */
 
+
 function choose(index,button) {
 
   if(!active || puzzleDone || selected.has(index)) return;
 
   const level = worlds[wi].levels[li];
+  if (!currentPuzzleModel) return;
+  const isTarget = puzzleEngine.isTarget(currentPuzzleType, currentPuzzleModel, index);
   selected.add(index);
   attempts++;
 
-  if(tiles[index].match) {
+  if(isTarget) {
 
     correct++;
     const safeTimeLeft = Number.isFinite(Number(timeLeft)) ? Math.max(0, Number(timeLeft)) : 0;
@@ -1702,12 +1668,12 @@ function choose(index,button) {
   } else {
 
     $("status").textContent =
-      tiles[index].match
+      isTarget
         ? remaining+" target(s) remaining."
-        : "Not a match — check color and shape.";
+        : "Not a match — check the mission rule.";
 
     $("status").className =
-      tiles[index].match ? "status" : "status bad";
+      isTarget ? "status" : "status bad";
   }
 
   if(timeLeft<=0) finish(false);
