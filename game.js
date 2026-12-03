@@ -305,6 +305,9 @@ $("lazarModeBtn").onclick = () => {
     // Always start a fresh Lazar verification when entering this mode.
     sessionStorage.removeItem(LAZAR_TOKEN_KEY);
     lazarVerified = false;
+    $("emailAuthFields").hidden = false;
+    $("emailAuthToggle").setAttribute("aria-expanded", "true");
+    $("emailAuthToggle").textContent = "Hide Email Sign-in";
   }
   setLazarMode(enableLazarMode);
   if (lazarMode && !lazarVerified) $("lazarAnswerInput").focus();
