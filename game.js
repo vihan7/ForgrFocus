@@ -26,9 +26,11 @@ const LAZAR_TOKEN_KEY = "focusforge-lazar-verification-token";
 const TURNSTILE_SITE_KEY = "0x4AAAAAAGea6qsplIvXVbbN";
 let turnstileWidgetId = null;
 let turnstileToken = "";
+let turnstileApiReady = false;
 
-window.onTurnstileLoad = () => {
-  if (!window.turnstile || turnstileWidgetId !== null) return;
+function renderTurnstileWidget() {
+  if (!turnstileApiReady || !window.turnstile || turnstileWidgetId !== null ||
+      !authOverlay.classList.contains("show")) return;
   turnstileWidgetId = window.turnstile.render("#turnstileWidget", {
     sitekey: TURNSTILE_SITE_KEY,
     theme: "dark",
@@ -36,6 +38,11 @@ window.onTurnstileLoad = () => {
     "expired-callback": () => { turnstileToken = ""; },
     "error-callback": () => { turnstileToken = ""; }
   });
+}
+
+window.onTurnstileLoad = () => {
+  turnstileApiReady = true;
+  renderTurnstileWidget();
 };
 
 async function verifyTurnstile() {
@@ -88,6 +95,7 @@ function showAuth(message = "") {
   authMessage.textContent = message;
   document.body.style.overflow = "hidden";
   requestAnimationFrame(() => {
+    renderTurnstileWidget();
     if (!$("googleUsernameSetup").hidden) $("googleUsernameChoice").focus();
     else if (!$("emailAuthFields").hidden && !$("usernameInput").hidden) $("usernameInput").focus();
     else $("googleBtn").focus();
