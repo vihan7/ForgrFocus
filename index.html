@@ -78,6 +78,11 @@
   </div>
   <p>Sign in or create an account to unlock Worlds 2–5.</p>
 
+  <div class="turnstile-wrap">
+    <div id="turnstileWidget" aria-label="Security verification"></div>
+    <p class="turnstile-help">Complete the security check before signing in or creating an account.</p>
+  </div>
+
   <label class="legal-consent" for="legalConsent">
     <input id="legalConsent" type="checkbox">
     <span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms and Conditions</a> and acknowledge that I have read the <a href="/privacy/" target="_blank" rel="noopener">Privacy Notice</a>.</span>
@@ -384,6 +389,7 @@
 </div>
 
 <script src="/game.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 
 </body>
 </html>

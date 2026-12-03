@@ -23,6 +23,55 @@ let lazarMode = false;
 let lazarVerified = false;
 
 const LAZAR_TOKEN_KEY = "focusforge-lazar-verification-token";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGea6qsplIvXVbbN";
+let turnstileWidgetId = null;
+let turnstileToken = "";
+let turnstileApiReady = false;
+
+function renderTurnstileWidget() {
+  if (!turnstileApiReady || !window.turnstile || turnstileWidgetId !== null ||
+      !authOverlay.classList.contains("show")) return;
+  turnstileWidgetId = window.turnstile.render("#turnstileWidget", {
+    sitekey: TURNSTILE_SITE_KEY,
+    theme: "dark",
+    callback: token => { turnstileToken = token; },
+    "expired-callback": () => { turnstileToken = ""; },
+    "error-callback": () => { turnstileToken = ""; }
+  });
+}
+
+window.onTurnstileLoad = () => {
+  turnstileApiReady = true;
+  renderTurnstileWidget();
+};
+
+async function verifyTurnstile() {
+  if (!turnstileToken) {
+    authMessage.textContent = "Please complete the Cloudflare security check first.";
+    $("turnstileWidget")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return false;
+  }
+
+  const token = turnstileToken;
+  turnstileToken = "";
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "verify-turnstile",
+      { body: { token } }
+    );
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.message || "Security check failed. Please try again.");
+    return true;
+  } catch (error) {
+    console.error("Turnstile verification error:", error);
+    authMessage.textContent = error.message || "Security check failed. Please try again.";
+    return false;
+  } finally {
+    if (window.turnstile && turnstileWidgetId !== null) {
+      window.turnstile.reset(turnstileWidgetId);
+    }
+  }
+}
 
 const $ = id => document.getElementById(id);
 
@@ -46,6 +95,7 @@ function showAuth(message = "") {
   authMessage.textContent = message;
   document.body.style.overflow = "hidden";
   requestAnimationFrame(() => {
+    renderTurnstileWidget();
     if (!$("googleUsernameSetup").hidden) $("googleUsernameChoice").focus();
     else if (!$("emailAuthFields").hidden && !$("usernameInput").hidden) $("usernameInput").focus();
     else $("googleBtn").focus();
@@ -317,6 +367,7 @@ $("lazarModeBtn").onclick = () => {
 
 $("verifyLazarBtn").onclick = async () => {
   if (!requireLegalConsent()) return;
+  if (!(await verifyTurnstile())) return;
   const answer = $("lazarAnswerInput").value;
 
   if (!answer.trim()) {
@@ -368,6 +419,7 @@ $("verifyLazarBtn").onclick = async () => {
 $("googleBtn").onclick = async () => {
 
   if (!requireLegalConsent()) return;
+  if (!(await verifyTurnstile())) return;
   const button = $("googleBtn");
 
   button.disabled = true;
@@ -463,6 +515,7 @@ $("saveGoogleUsernameBtn").onclick = async () => {
 
 $("signupBtn").onclick = async () => {
   if (!requireLegalConsent()) return;
+  if (!(await verifyTurnstile())) return;
   const username = $("usernameInput").value.trim();
   const email = $("emailInput").value.trim();
   const password = $("passwordInput").value;
@@ -594,6 +647,7 @@ $("signupBtn").onclick = async () => {
 $("loginBtn").onclick = async () => {
 
   if (!requireLegalConsent()) return;
+  if (!(await verifyTurnstile())) return;
   const loginId = $("emailInput").value.trim();
   const password = $("passwordInput").value;
   const isEmailLogin = loginId.includes("@");
