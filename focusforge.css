@@ -747,3 +747,5 @@ body[data-profile-theme="cosmic"]{--profile-glow:#293c88}
 .room-round-track{width:76px;height:7px;flex:0 0 76px;border-radius:999px;background:#303e5e;overflow:hidden}
 .room-round-track span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#8fa4ff,#67e8f9);transition:width .15s}
 @media(max-width:520px){.room-round-track{width:48px;flex-basis:48px}}
+
+@media(prefers-reduced-motion:reduce){body.game-hit{animation:none!important}}
