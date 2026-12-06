@@ -1798,6 +1798,7 @@ function choose(index,button) {
     }
     button.className="tile correct";
     button.classList.add("particle-hit");
+    window.FocusForgeArcade?.particle?.(button);
     button.textContent=isGolden?"✦":"✓";
 
   } else {
@@ -1907,7 +1908,7 @@ function start(sharedStartAt = null) {
 
   enterMissionMode();
   const launchAsDailyChallenge=dailyChallengeMode;
-  stop();dailyChallengeMode=launchAsDailyChallenge;
+  stop();lastLevelXpEarned=0;dailyChallengeMode=launchAsDailyChallenge;
   dailyRandom=launchAsDailyChallenge?createDailyRandom():null;
   window.FocusForgeArcade?.reset?.();
   const campaignTimer = $("levelTimer");
@@ -2250,6 +2251,12 @@ $("restart").onclick=()=>{
 
 };
 
+document.addEventListener("keydown",event=>{
+  if((event.key==="Enter"||event.code==="Space")&&$("overlay").classList.contains("show")&&!window.focusForgeRoomWaitingForResults){
+    if(event.target?.tagName==="BUTTON"&&event.target.id!=="continue")return;
+    event.preventDefault();if(!$("continue").disabled)$("continue").click();
+  }
+});
 $("continue").onclick=()=>{
   if (window.focusForgeRoomResultsActive) {
     window.focusForgeRoomResultsActive = false;
@@ -2298,12 +2305,9 @@ $("resetProgress").onclick=()=>{
   if(confirm("Reset all unlocked levels and stars on this browser?")) {
 
     save={
-      cleared:{},
-      stars:{},
-      best:0,
-      xp:0,
-      xpLevels:{},
-      dailyChallenges:{}
+      cleared:{},stars:{},best:0,xp:0,xpLevels:{},dailyChallenges:{},
+      dailyAttempts:{},dailyQuestDate:"",dailyQuests:{},streakShields:0,
+      dailyShieldDays:{},streakShieldMilestones:{}
     };
 
     persist();
@@ -2428,7 +2432,8 @@ if (incomingChallenge) {
       const row = document.createElement("div");
       row.className = "room-player";
       const name = document.createElement("span");
-      name.textContent = (index === 0 && (player.score || 0) > 0 ? "🏅 " : "") + player.username;
+      name.textContent = (index === 0 && (player.score || 0) > 0 ? "🏅 " : "") +
+        (player.avatar || "🧠") + " " + (player.displayName || player.username);
       const detail = document.createElement("span");
       detail.textContent = "Round " + (Number(player.round) || 0) + "/5";
       detail.style.cssText = "color:var(--cyan);font-size:.75rem";
@@ -2800,9 +2805,15 @@ if (incomingChallenge) {
     const value = Number(score) || 0;
     room.scores[currentUser.id] = value;
     if (!room.players[currentUser.id]) {
-      room.players[currentUser.id] = { username: currentUsername || "Player", score: value };
+      room.players[currentUser.id] = {
+        username:currentUsername||"Player",
+        displayName:window.FocusForgeProfiles?.getProfile?.().display_name||currentUsername||"Player",
+        avatar:window.FocusForgeProfiles?.getProfile?.().avatar||"🧠",score:value
+      };
     } else {
       room.players[currentUser.id].score = value;
+      room.players[currentUser.id].displayName = window.FocusForgeProfiles?.getProfile?.().display_name || currentUsername || "Player";
+      room.players[currentUser.id].avatar = window.FocusForgeProfiles?.getProfile?.().avatar || "🧠";
     }
     if (final) room.finishedPlayers[currentUser.id] = true;
     if (room.players[currentUser.id]) room.players[currentUser.id].round = Number(window.FocusForgeGame?.getRoundProgress?.()) || 0;
