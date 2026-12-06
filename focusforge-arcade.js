@@ -3,7 +3,7 @@
  "use strict";
  const $=id=>document.getElementById(id);
  let streak=0,lastCorrectAt=0,multiplier=1,ghostBest=0;
- let audioContext=null,bonusTimer=null,bonusOverlay=null,bonusHits=0,bonusTargets=5;
+ let audioContext=null,bonusTimer=null,bonusOverlay=null,bonusHits=0,bonusTargets=5,ghostEnabled=true;
  function sound(freq,duration=0.09,type="sine",volume=0.035){
   if($("soundToggle")?.getAttribute("aria-pressed")==="false")return;
   try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext ||= new C();if(audioContext.state==="suspended")audioContext.resume();
@@ -34,10 +34,19 @@
   const current=Math.max(0,Math.min(100,percent));
   const key="focusforge-ghost-best-"+world+"-"+level;
   try{ghostBest=Number(localStorage.getItem(key))||0;}catch(_){ghostBest=0;}
-  const hud=$("ghostHud");if(hud)hud.hidden=false;
+  const hud=$("ghostHud");if(hud)hud.hidden=!ghostEnabled;
   if($("ghostCurrentBar"))$("ghostCurrentBar").style.width=current+"%";
   if($("ghostBestBar"))$("ghostBestBar").style.width=ghostBest+"%";
   if(current>ghostBest){ghostBest=current;try{localStorage.setItem(key,String(current));}catch(_){}}
+ }
+ function particle(button){
+  if(!button||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+  button.style.position="relative";
+  for(let i=0;i<7;i++){
+   const dot=document.createElement("span");const angle=(Math.PI*2*i)/7,dist=18+Math.random()*14;
+   dot.setAttribute("aria-hidden","true");dot.style.cssText="position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:#9fffe1;pointer-events:none;z-index:5;transform:translate(-50%,-50%);transition:transform .34s ease-out,opacity .34s ease-out;";
+   button.appendChild(dot);requestAnimationFrame(()=>{dot.style.transform="translate(calc(-50% + "+Math.cos(angle)*dist+"px),calc(-50% + "+Math.sin(angle)*dist+"px))";dot.style.opacity="0";});setTimeout(()=>dot.remove(),380);
+  }
  }
  function reset(){
   streak=0;lastCorrectAt=0;multiplier=1;paintCombo();
@@ -108,9 +117,10 @@
   let ends=Date.now()+5000;
   bonusTimer=setInterval(()=>{const left=Math.max(0,ends-Date.now());timer.textContent=(left/1000).toFixed(1)+"s";if(left<=0)closeBonus("Bonus wave ended. Your original level rewards are safe—try again after your next clear.");},50);
  }
+ $("ghostToggle")?.addEventListener("click",()=>{ghostEnabled=!ghostEnabled;$("ghostToggle").textContent=ghostEnabled?"👻 Ghost: On":"👻 Ghost: Off";$("ghostToggle").setAttribute("aria-pressed",String(ghostEnabled));if($("ghostHud"))$("ghostHud").hidden=!ghostEnabled;});
  $("bonusRoundStart")?.addEventListener("click",startBonus);
  $("dailyLeaderboardBtn")?.addEventListener("click",openDailyLeaderboard);
  window.addEventListener("focusforge:quests-updated",renderQuests);
- window.FocusForgeArcade=Object.freeze({onCorrect,onWrong,progress,reset,renderQuests,showBonus:()=>{const b=$("bonusRoundStart");if(b)b.hidden=!(window.FocusForgeGame?.getLastLevelXp?.()>0);}});
+ window.FocusForgeArcade=Object.freeze({onCorrect,onWrong,progress,particle,reset,renderQuests,showBonus:()=>{const b=$("bonusRoundStart");if(b)b.hidden=!(window.FocusForgeGame?.getLastLevelXp?.()>0);}});
  renderQuests();
 })();
