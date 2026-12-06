@@ -639,3 +639,14 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
 }
 .turnstile-help {font-size:.72rem;text-align:center}
 #turnstileWidget {min-height:65px;max-width:100%}
+
+/* FocusForger accessibility and feedback controls */
+.accessibility-panel label{display:block;margin:12px 0 6px;color:var(--muted);font-size:.82rem}
+.accessibility-select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#0b1428;color:var(--text);font:inherit}
+.accessibility-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.accessibility-actions .btn{flex:1 1 130px}
+.accessibility-note{font-size:.73rem;margin-top:10px}
+.tile.correct{box-shadow:0 0 18px rgba(110,231,183,.24)}
+.tile.wrong{animation:focusforge-shake .22s ease-in-out}
+@keyframes focusforge-shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@media(prefers-reduced-motion:reduce){.tile.wrong{animation:none!important}}

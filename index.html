@@ -314,6 +314,14 @@
     <p id="tip">Check both the color and shape before tapping.</p>
   </section>
 
+  <section class="tip accessibility-panel" aria-labelledby="accessibilityTitle">
+    <h3 id="accessibilityTitle">🌐 Mission accessibility</h3>
+    <label for="missionLanguage">Instruction language</label>
+    <select id="missionLanguage" class="accessibility-select"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option></select>
+    <div class="accessibility-actions"><button class="btn secondary" id="readMission" type="button">🔊 Read mission aloud</button><button class="btn secondary" id="soundToggle" type="button" aria-pressed="true">🔔 Sound: On</button></div>
+    <p class="accessibility-note">Voice playback uses speech voices available on your device. Sound can be turned off at any time.</p>
+  </section>
+
   <section class="tip" id="gameDescription">
     <h2>Play FocusForge Quest — a free browser puzzle game</h2>
     <p>FocusForge Quest is a fast pattern-recognition challenge. Find matching shapes, avoid mistakes, and beat the clock through five worlds and 25 levels. Earn stars for performance, build XP, and take on tougher boards as you progress. World 1 is playable as a guest; an account unlocks campaign progression and multiplayer features.</p>
@@ -341,6 +349,9 @@
     <a href="/privacy/">Privacy Notice</a>
     <a href="mailto:support@focusforger.com">Contact Us</a>
     <a href="/focus-games/">About focus games</a>
+    <a href="/about/">About</a>
+    <a href="/how-to-play/">How to play</a>
+    <a href="/experiment/">The experiment</a>
   </nav>
 </footer>
 
@@ -391,6 +402,7 @@
 
 <script src="/puzzle-engine.js"></script>
 <script src="/game.js"></script>
+<script src="/focusforger-accessibility.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 
 </body>
