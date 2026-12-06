@@ -1989,6 +1989,8 @@ window.focusForgeStartRoomLevel = (worldIndex, levelIndex, startAt = null) => {
 function finish(success) {
   if(!active)return;
   const wasDailyChallenge=dailyChallengeMode;
+  $("privateRoomRematch").hidden=true;
+  $("roomReactionControls").hidden=true;
   $("challengeFriend").hidden=true;
   active=false;
   clearInterval(timer);
