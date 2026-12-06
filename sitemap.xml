@@ -1,19 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://focusforger.com/</loc>
-    <lastmod>2026-11-29</lastmod>
-  </url>
-  <url>
-    <loc>https://focusforger.com/focus-games/</loc>
-    <lastmod>2026-11-29</lastmod>
-  </url>
-  <url>
-    <loc>https://focusforger.com/pattern-puzzles/</loc>
-    <lastmod>2026-11-29</lastmod>
-  </url>
-  <url>
-    <loc>https://focusforger.com/logic-puzzle-games/</loc>
-    <lastmod>2026-11-29</lastmod>
-  </url>
+<url><loc>https://focusforger.com/</loc></url>
+<url><loc>https://focusforger.com/about/</loc></url>
+<url><loc>https://focusforger.com/how-to-play/</loc></url>
+<url><loc>https://focusforger.com/experiment/</loc></url>
+<url><loc>https://focusforger.com/focus-games/</loc></url>
+<url><loc>https://focusforger.com/pattern-puzzles/</loc></url>
+<url><loc>https://focusforger.com/logic-puzzle-games/</loc></url>
 </urlset>
