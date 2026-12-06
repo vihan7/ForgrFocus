@@ -2552,6 +2552,9 @@ if (incomingChallenge) {
           if (p.user_id) {
             next[p.user_id] = {
               username: p.username || "Player",
+              displayName: p.display_name || p.username || "Player",
+              avatar: p.avatar || "🧠",
+              badge: p.badge || "",
               score: room.scores[p.user_id] || 0,
               round: Number(p.round) || 0
             };
@@ -2571,6 +2574,9 @@ if (incomingChallenge) {
         await channel.track({
           user_id: currentUser.id,
           username: currentUsername || "Player",
+          display_name: window.FocusForgeProfiles?.getProfile?.().display_name || currentUsername || "Player",
+          avatar: window.FocusForgeProfiles?.getProfile?.().avatar || "🧠",
+          badge: window.FocusForgeProfiles?.getProfile?.().badge || "ROOKIE",
           round: 0,
           joined_at: new Date().toISOString()
         });
