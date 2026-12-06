@@ -1832,7 +1832,7 @@ function start(sharedStartAt = null) {
     return;
   }
 
-  if(!unlocked(wi,li)) return;
+  if(!unlocked(wi,li) && !dailyChallengeMode) return;
 
   enterMissionMode();
   const launchAsDailyChallenge = dailyChallengeMode;
