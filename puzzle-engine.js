@@ -37,7 +37,9 @@
   }
 
   function isTarget(type, model, index) {
-    return !!requireMechanic(type).isTarget(model, index);
+    const correct = !!requireMechanic(type).isTarget(model, index);
+    if (window.FocusForgeFeedback) window.FocusForgeFeedback.play(correct ? "correct" : "wrong");
+    return correct;
   }
 
   function getTargetIndices(type, model) {
