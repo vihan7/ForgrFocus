@@ -1964,6 +1964,7 @@ function finish(success) {
       save.xpLevels[levelKey] = true;
     }
 
+    save.dailyChallenges = save.dailyChallenges || {};
     if (dailyChallengeMode && !save.dailyChallenges[todayKey()]) {
       dailyBonusXp = 250;
       save.dailyChallenges[todayKey()] = true;
