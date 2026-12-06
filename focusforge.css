@@ -669,26 +669,21 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
 .daily-reset-note {font-size:.7rem;margin-top:7px}
 .daily-challenge > button {flex:0 0 auto}
 .daily-challenge > button:disabled {opacity:.7}
-.powerup-lane {margin:0 0 14px;padding:10px 12px;border:1px solid rgba(103,232,249,.25);border-radius:16px;background:linear-gradient(100deg,#111e39,#182847);overflow:hidden}
-.powerup-lane-heading {display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.78rem}
-.powerup-lane-heading strong {color:var(--cyan)}
-.powerup-lane-heading span {color:var(--gold);text-align:right}
-.flying-pickups {position:relative;height:58px;margin-top:5px;overflow:hidden}
-.flying-pickup {position:absolute;top:4px;left:-100px;display:flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid rgba(255,255,255,.22);border-radius:999px;color:#10162b;font-weight:900;cursor:pointer;box-shadow:0 5px 18px rgba(0,0,0,.28);animation:focusforge-flyby 6.8s linear forwards;white-space:nowrap}
-.flying-pickup span {font-size:1.45rem}
-.flying-pickup small {font-size:.72rem}
+.powerup-lane {position:fixed;inset:0;z-index:9999;margin:0;padding:0;border:0;border-radius:0;background:transparent;overflow:visible;pointer-events:none}
+.powerup-lane-heading {display:none}
+.flying-pickups {position:static;height:0;margin:0;overflow:visible;pointer-events:none}
+.flying-pickup {display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid rgba(255,255,255,.3);border-radius:999px;color:#10162b;font-weight:950;cursor:pointer;pointer-events:auto;touch-action:manipulation;box-shadow:0 7px 24px rgba(0,0,0,.42);white-space:nowrap;will-change:transform;transition:filter .12s}
+.flying-pickup span {font-size:1.5rem}
+.flying-pickup small {font-size:.74rem}
 .pickup-chest {background:linear-gradient(110deg,#ffe08a,#ffb84d)}
 .pickup-booster {background:linear-gradient(110deg,#a9f4ff,#83a7ff)}
-.flying-pickup:hover {filter:brightness(1.12);transform:scale(1.06)}
-@keyframes focusforge-flyby {from{left:-105px}to{left:calc(100% + 110px)}}
+.flying-pickup:hover {filter:brightness(1.15)}
 @media(max-width:650px) {
   .daily-challenge {align-items:flex-start;flex-direction:column}
   .daily-challenge > button {width:100%}
-  .powerup-lane-heading {align-items:flex-start;flex-direction:column}
-  .powerup-lane-heading span {text-align:left}
 }
 @media(prefers-reduced-motion:reduce) {
-  .flying-pickup {animation:none;left:calc(100% - 145px)}
+  .flying-pickup {transition:none}
 }
 
 body.mission-mode .daily-challenge,
