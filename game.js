@@ -868,6 +868,10 @@ async function loadLeaderboard() {
 
     if (error) throw error;
 
+    const profileResult = await supabaseClient.from("profile_customizations")
+      .select("user_id,display_name,avatar,badge")
+      .in("user_id", data.map(player => player.user_id));
+    const publicProfiles = new Map((profileResult.data || []).map(profile => [profile.user_id, profile]));
     const list = $("leaderboardList");
     list.innerHTML = "";
 
@@ -929,8 +933,11 @@ async function loadLeaderboard() {
         rank === 3 ? "🥉" :
         "#" + rank;
 
+      const publicProfile = publicProfiles.get(player.user_id);
+      const publicName = player.is_anonymous ? name : (publicProfile?.display_name || name);
       const playerName = document.createElement("strong");
-      playerName.textContent = medal + " " + name;
+      playerName.textContent = medal + " " + (player.is_anonymous ? "" : (publicProfile?.avatar || "🧠") + " ") + publicName +
+        (!player.is_anonymous && publicProfile?.badge ? " · " + publicProfile.badge : "");
       playerName.style.overflowWrap = "anywhere";
 
       const playerLevel = document.createElement("span");
@@ -1355,7 +1362,13 @@ function mergeCampaignProgress(localProgress, cloudProgress) {
     best: Math.max(Number(local.best) || 0, Number(cloud.best) || 0),
     xp: Math.max(Number(local.xp) || 0, Number(cloud.xp) || 0),
     xpLevels: { ...(local.xpLevels || {}), ...(cloud.xpLevels || {}) },
-    dailyChallenges: { ...(local.dailyChallenges || {}), ...(cloud.dailyChallenges || {}) }
+    dailyChallenges: { ...(local.dailyChallenges || {}), ...(cloud.dailyChallenges || {}) },
+    dailyAttempts: { ...(local.dailyAttempts || {}), ...(cloud.dailyAttempts || {}) },
+    dailyQuestDate: local.dailyQuestDate || cloud.dailyQuestDate || "",
+    dailyQuests: { ...(local.dailyQuests || {}), ...(cloud.dailyQuests || {}) },
+    streakShields: Math.max(Number(local.streakShields)||0, Number(cloud.streakShields)||0),
+    dailyShieldDays: { ...(local.dailyShieldDays || {}), ...(cloud.dailyShieldDays || {}) },
+    streakShieldMilestones: { ...(local.streakShieldMilestones || {}), ...(cloud.streakShieldMilestones || {}) }
   };
 
   // Completion is permanent in the merge: true on either source wins.
@@ -1478,7 +1491,7 @@ function stats() {
   const totalStars = totalLevels * 3;
   $("stars").textContent = st + " / " + totalStars;
   $("best").textContent = save.best;
-  $("clearedCount").textContent = currentUser ? ct + " / " + totalLevels + " cleared" : "";
+  $("clearedCount").textContent = ct + " / " + totalLevels + " cleared";
 
   $("fill").style.width = (ct/totalLevels*100) + "%";
 
