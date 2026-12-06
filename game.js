@@ -1030,10 +1030,10 @@ const worlds = [
   desc:"Learn the basics",
   levels:[
     ["Warm-up","Find every matching shape.",35,9,2],
-    ["Quick Scan","A bigger board, same goal.",35,12,3],
-    ["Color Switch","Read the new target.",32,12,3],
-    ["Shape Shift","More distractions join in.",32,16,4],
-    ["First Trial","Clear the board accurately.",30,16,4]
+    ["Quick Scan","Spot the targets and avoid marked decoys.",35,12,3,undefined,undefined,"decoy"],
+    ["Color Switch","Match the exact shape, color, and rotation.",32,12,3,undefined,undefined,"rotating"],
+    ["Shape Shift","Memorize the board before the tiles disappear.",32,16,4,undefined,undefined,"memory"],
+    ["First Trial","Find two different target combinations.",30,16,4,undefined,undefined,"dual-rule"]
   ]
 },
 {
