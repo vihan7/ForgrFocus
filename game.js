@@ -2393,6 +2393,14 @@ if (incomingChallenge) {
     room.resultsShown = true;
     room.matchStarted = false;
     $("challengeFriend").hidden = true;
+    $("privateRoomRematch").hidden = room.isPublic;
+    $("privateRoomRematch").textContent = room.isHost ? "↻ Rematch" : "↻ Request rematch";
+    $("privateRoomRematch").onclick = async () => {
+      if (!room.channel || room.isPublic) return;
+      if (room.isHost) await startRoomRound();
+      else { await sendRoomEvent("rematch_request", { userId: currentUser.id, username: currentUsername || "Player" }); $("roomRoundClock").textContent = "Rematch requested — waiting for the host."; }
+    };
+    $("roomReactionControls").hidden = room.isPublic;
     window.focusForgeRoomWaitingForResults = false;
     window.focusForgeRoomResultsActive = true;
     $("resultIcon").textContent = place === 1 ? "🏆" : place === 2 ? "🥈" : place === 3 ? "🥉" : "🎖️";
@@ -2421,9 +2429,12 @@ if (incomingChallenge) {
       row.className = "room-player";
       const name = document.createElement("span");
       name.textContent = (index === 0 && (player.score || 0) > 0 ? "🏅 " : "") + player.username;
+      const detail = document.createElement("span");
+      detail.textContent = "Round " + (Number(player.round) || 0) + "/5";
+      detail.style.cssText = "color:var(--cyan);font-size:.75rem";
       const points = document.createElement("b");
       points.textContent = (player.score || 0) + " pts";
-      row.append(name, points);
+      row.append(name, detail, points);
       roster.appendChild(row);
     });
   }
@@ -2487,12 +2498,20 @@ if (incomingChallenge) {
       } else {
         room.players[payload.userId].score = room.scores[payload.userId];
       }
+      room.players[payload.userId].round = Number(payload.round) || 0;
       if (payload.final) {
         room.finishedPlayers[payload.userId] = true;
         $("roomRoundClock").textContent = "A player has finished their round.";
       }
       roomRoster();
       maybeShowMultiplayerResults();
+    } else if (payload.event === "reaction") {
+      $("roomReactionStatus").textContent = (payload.username || "Player") + ": " + payload.reaction;
+    } else if (payload.event === "rematch_request") {
+      if (room.isHost && !room.isPublic) {
+        $("roomRoundClock").textContent = (payload.username || "A player") + " requested a rematch. Starting…";
+        startRoomRound();
+      }
     } else if (payload.event === "round_end") {
       $("roomRoundClock").textContent = "The host ended the round.";
     }
@@ -2528,7 +2547,8 @@ if (incomingChallenge) {
           if (p.user_id) {
             next[p.user_id] = {
               username: p.username || "Player",
-              score: room.scores[p.user_id] || 0
+              score: room.scores[p.user_id] || 0,
+              round: Number(p.round) || 0
             };
           }
         });
@@ -2546,6 +2566,7 @@ if (incomingChallenge) {
         await channel.track({
           user_id: currentUser.id,
           username: currentUsername || "Player",
+          round: 0,
           joined_at: new Date().toISOString()
         });
         updateRoomUI();
@@ -2766,7 +2787,10 @@ if (incomingChallenge) {
     if (!room.channel || !room.isHost) return;
     const startAt = Date.now() + 3000;
     room.scores = {};
-    Object.values(room.players).forEach(player => player.score = 0);
+    Object.values(room.players).forEach(player => { player.score = 0; player.round = 0; });
+    $("roomReactionControls").hidden = true;
+    $("roomReactionStatus").textContent = "";
+    $("privateRoomRematch").hidden = true;
     roomRoster();
     await sendRoomEvent("round_start", { startAt, worldIndex: 0, levelIndex: 0, durationSeconds: 35 });
   }
@@ -2781,15 +2805,25 @@ if (incomingChallenge) {
       room.players[currentUser.id].score = value;
     }
     if (final) room.finishedPlayers[currentUser.id] = true;
+    if (room.players[currentUser.id]) room.players[currentUser.id].round = Number(window.FocusForgeGame?.getRoundProgress?.()) || 0;
     roomRoster();
     sendRoomEvent("score_update", {
       userId: currentUser.id,
       score: value,
+      round: Number(window.FocusForgeGame?.getRoundProgress?.()) || 0,
       final: !!final
     }).then(() => maybeShowMultiplayerResults());
     return true;
   };
 
+  $("roomReactionControls").querySelectorAll("[data-reaction]").forEach(button => {
+    button.addEventListener("click", async () => {
+      if (!room.channel || room.isPublic || !room.resultsShown) return;
+      const reaction = button.dataset.reaction;
+      $("roomReactionStatus").textContent = "You: " + reaction;
+      await sendRoomEvent("reaction", { userId: currentUser.id, username: currentUsername || "Player", reaction });
+    });
+  });
   $("joinPublicRoomBtn").addEventListener("click", joinPublicRoom);
   $("createRoomBtn").addEventListener("click", createRoom);
   $("joinRoomBtn").addEventListener("click", joinRoom);
