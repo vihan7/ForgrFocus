@@ -732,3 +732,14 @@ body.game-hit{animation:game-hit .16s linear}
 .profile-status.error{color:var(--gold)}
 @media(max-width:650px){.profile-avatar-choices{grid-template-columns:repeat(4,1fr)}.profile-header-chip{width:100%;text-align:center}}
 @media(prefers-reduced-motion:reduce){body.game-hit,.tile.particle-hit{animation:none!important}.combo-hud,.ghost-track span{transition:none!important}}
+
+body{background:radial-gradient(ellipse at top,var(--profile-glow,#283b70),var(--bg) 65%)}
+body[data-profile-theme="ocean"]{--profile-glow:#07536a}
+body[data-profile-theme="violet"]{--profile-glow:#50318a}
+body[data-profile-theme="ember"]{--profile-glow:#873d35}
+body[data-profile-theme="cosmic"]{--profile-glow:#293c88}
+.ghost-toggle{display:block;margin:0 0 8px auto;padding:6px 11px;font-size:.7rem}
+.room-reaction-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+.room-reaction-controls[hidden]{display:none}
+.room-reaction{padding:8px 12px;font-size:.75rem}
+@media(prefers-reduced-motion:reduce){.tile.particle-hit{animation:none!important}}
