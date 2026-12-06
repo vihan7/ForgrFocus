@@ -1472,11 +1472,30 @@ function drawLevels() {
 
     button.disabled = false;
 
+    // Display the mechanic on the level map so special rounds are easy to find.
+    const mechanic = typeof level[7] === "string" ? level[7] : "classic";
+    const mechanicLabels = {
+      classic: "CLASSIC",
+      rotating: "ROTATE",
+      "dual-rule": "DUAL RULE",
+      decoy: "DECOY",
+      memory: "MEMORY"
+    };
+    const mechanicLabel = mechanicLabels[mechanic] || "CLASSIC";
+
     // Do not reveal saved completion progress in the signed-out guest view.
     const earned = currentUser ? (save.stars[key(wi,index)] || 0) : 0;
 
+    button.setAttribute(
+      "aria-label",
+      "Level " + (index + 1) + " · " + worlds[wi].levels[index][0] + " · " + mechanicLabel +
+        (currentUser ? " · " + earned + " of 3 stars" : "")
+    );
+    button.title = "Level " + (index + 1) + " · " + mechanicLabel;
+
     button.innerHTML = `
-      ${index+1}
+      <span class="level-number">${index+1}</span>
+      <span class="level-mechanic ${mechanic === "classic" ? "classic" : "special"}">${mechanicLabel}</span>
       <small>
         ${"★".repeat(earned)}
         ${currentUser ? "☆".repeat(3-earned) : "☆☆☆"}
