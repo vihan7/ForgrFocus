@@ -121,6 +121,6 @@
  $("bonusRoundStart")?.addEventListener("click",startBonus);
  $("dailyLeaderboardBtn")?.addEventListener("click",openDailyLeaderboard);
  window.addEventListener("focusforge:quests-updated",renderQuests);
- window.FocusForgeArcade=Object.freeze({onCorrect,onWrong,progress,particle,reset,renderQuests,showBonus:()=>{const b=$("bonusRoundStart");if(b)b.hidden=!(window.FocusForgeGame?.getLastLevelXp?.()>0);}});
+ window.FocusForgeArcade=Object.freeze({onCorrect,onWrong,progress,particle,reset,renderQuests,showBonus:()=>{const b=$("bonusRoundStart"),available=window.FocusForgeGame?.getLastLevelXp?.()>0;if(b)b.hidden=!available;if(available&&Math.random()<0.3){b.textContent="⚡ Bonus wave!";setTimeout(()=>{if(b&&!b.hidden&&!bonusOverlay)startBonus();},700);}}});
  renderQuests();
 })();
