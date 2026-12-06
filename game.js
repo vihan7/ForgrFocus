@@ -794,7 +794,7 @@ async function saveDailyChallengeScore(score,levelNumber){
  if(!currentUser)return;
  supabaseClient.from("daily_challenge_entries").upsert({user_id:currentUser.id,username:currentUsername||"Player",challenge_date:new Date().toISOString().slice(0,10),score:Math.max(0,Math.floor(Number(score)||0)),level_number:levelNumber},{onConflict:"user_id,challenge_date"}).then(({error})=>{if(error)console.error("Daily leaderboard save failed. Run PR #57 SQL setup:",error);});
 }
-function saveLeaderboardScore(score, levelNumber) {
+async function saveLeaderboardScore(score, levelNumber) {
 
   if (!currentUser) return;
 
