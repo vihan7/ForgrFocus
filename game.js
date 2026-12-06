@@ -1208,7 +1208,13 @@ function dailyChallengeStreak() {
  if(!completed[todayKey()]&&!protectedDays[todayKey()])cursor.setUTCDate(cursor.getUTCDate()-1);
  let streak=0;while(streak<365){const date=cursor.toISOString().slice(0,10);if(!completed[date]&&!protectedDays[date])break;streak++;cursor.setUTCDate(cursor.getUTCDate()-1);}return streak;
 }
-const dailyQuestDefinitions=[{id:"perfect",label:"Clear a level with 100% accuracy",target:1,reward:60},{id:"clears",label:"Clear 3 campaign levels",target:3,reward:75},{id:"pickups",label:"Catch 2 flying power-ups",target:2,reward:50}];
+const questDayNumber=Math.floor(Date.parse(todayKey()+"T00:00:00Z")/86400000);
+const perfectTarget=questDayNumber%2?2:1,clearTarget=questDayNumber%2?4:3,pickupTarget=questDayNumber%3===0?3:2;
+const dailyQuestDefinitions=[
+ {id:"perfect",label:"Clear "+perfectTarget+" level(s) with 100% accuracy",target:perfectTarget,reward:perfectTarget===1?60:100},
+ {id:"clears",label:"Clear "+clearTarget+" campaign levels",target:clearTarget,reward:clearTarget===3?75:100},
+ {id:"pickups",label:"Catch "+pickupTarget+" flying power-ups",target:pickupTarget,reward:pickupTarget===2?50:75}
+];
 function ensureDailyQuests(){if(save.dailyQuestDate!==todayKey()){save.dailyQuestDate=todayKey();save.dailyQuests={};dailyQuestDefinitions.forEach(q=>save.dailyQuests[q.id]={progress:0,done:false});persist();}dailyQuestDefinitions.forEach(q=>{if(!save.dailyQuests[q.id])save.dailyQuests[q.id]={progress:0,done:false};});}
 function updateDailyQuest(id,amount=1){ensureDailyQuests();const def=dailyQuestDefinitions.find(q=>q.id===id);if(!def)return;const state=save.dailyQuests[id];if(state.done)return;state.progress=Math.min(def.target,(Number(state.progress)||0)+amount);if(state.progress>=def.target){state.done=true;save.xp=(Number(save.xp)||0)+def.reward;$("status").textContent="Daily quest completed: +"+def.reward+" XP!";$("status").className="status good";}persist();stats();window.dispatchEvent(new Event("focusforge:quests-updated"));}
 
