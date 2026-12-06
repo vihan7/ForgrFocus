@@ -1244,6 +1244,7 @@ function spawnFlyingPickup() {
     $("status").className = "status good";
   });
   pickup.addEventListener("animationend", () => pickup.remove(), { once: true });
+  setTimeout(() => pickup.remove(), 6800);
   lane.appendChild(pickup);
 }
 
@@ -1608,9 +1609,11 @@ function render() {
     `WORLD ${wi+1} · LEVEL ${li+1}`;
 
   $("missionTitle").textContent = level[0];
-  $("missionDesc").textContent = incomingChallenge && wi === 0 && li === incomingChallenge.levelIndex
-    ? level[1] + " Friend challenge: beat " + incomingChallenge.targetScore.toLocaleString() + " points!"
-    : level[1];
+  $("missionDesc").textContent = dailyChallengeMode
+    ? "DAILY CHALLENGE: clear all five rounds to earn 250 bonus XP!"
+    : incomingChallenge && wi === 0 && li === incomingChallenge.levelIndex
+      ? level[1] + " Friend challenge: beat " + incomingChallenge.targetScore.toLocaleString() + " points!"
+      : level[1];
   $("worldIcon").textContent = world.icon;
 
   $("tip").textContent = [
@@ -1839,6 +1842,7 @@ function start(sharedStartAt = null) {
   if (campaignTimer) { campaignTimer.style.display = "block"; campaignTimer.style.visibility = "visible"; }
 
   active=true;
+  renderDailyChallenge();
   if (typeof gtag === "function") gtag("event", "focusforge_level_start", { world: wi + 1, level: li + 1, guest: !currentUser });
 
   const level=worlds[wi].levels[li];
@@ -1902,6 +1906,14 @@ function finish(success) {
   active=false;
   clearInterval(timer);
   timer=null;
+  clearInterval(pickupInterval);
+  clearTimeout(pickupStartTimeout);
+  pickupInterval=null;
+  pickupStartTimeout=null;
+  const pickupLane = $("powerupLane");
+  if (pickupLane) pickupLane.hidden=true;
+  const pickupField = $("flyingPickups");
+  if (pickupField) pickupField.replaceChildren();
 
   [...$("grid").children].forEach(tile=>{
     tile.disabled=true;
@@ -2023,7 +2035,7 @@ function finish(success) {
       : "";
     $("resultText").textContent =
       completionMessage +
-      `You earned ${stars} star(s), scored ${score}, and had ${Math.round(accuracy*100)}% accuracy. ${totalXpEarned ? "You earned " + totalXpEarned + " XP!" : "This level was already cleared, so no bonus XP this time."} Your total is ${save.xp} XP.` +
+      `You earned ${stars} star(s), scored ${score}, and had ${Math.round(accuracy*100)}% accuracy. ${dailyBonusXp ? "Daily challenge bonus: +250 XP! " : ""}${totalXpEarned ? "You earned " + totalXpEarned + " XP!" : "This level was already cleared, so no bonus XP this time."} Your total is ${save.xp} XP.` +
       accountNudge +
       challengeResult;
 
