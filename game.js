@@ -2440,12 +2440,21 @@ if (incomingChallenge) {
       const name = document.createElement("span");
       name.textContent = (index === 0 && (player.score || 0) > 0 ? "🏅 " : "") +
         (player.avatar || "🧠") + " " + (player.displayName || player.username);
+      const round = Math.max(0,Math.min(5,Number(player.round)||0));
       const detail = document.createElement("span");
-      detail.textContent = "Round " + (Number(player.round) || 0) + "/5";
-      detail.style.cssText = "color:var(--cyan);font-size:.75rem";
+      detail.textContent = "R" + round + "/5";
+      detail.style.cssText = "color:var(--cyan);font-size:.72rem;white-space:nowrap";
+      const progress = document.createElement("div");
+      progress.className = "room-round-track";
+      progress.setAttribute("role","progressbar");
+      progress.setAttribute("aria-label",player.username+" round progress");
+      progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax","5");progress.setAttribute("aria-valuenow",String(round));
+      const fill = document.createElement("span");
+      fill.style.width = (round/5*100)+"%";
+      progress.appendChild(fill);
       const points = document.createElement("b");
       points.textContent = (player.score || 0) + " pts";
-      row.append(name, detail, points);
+      row.append(name, detail, progress, points);
       roster.appendChild(row);
     });
   }
