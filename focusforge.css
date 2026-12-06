@@ -690,3 +690,6 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
 @media(prefers-reduced-motion:reduce) {
   .flying-pickup {animation:none;left:calc(100% - 145px)}
 }
+
+body.mission-mode .daily-challenge,
+body.mission-mode .accessibility-panel {display:none!important}
