@@ -2172,6 +2172,7 @@ function finish(success) {
     window.focusForgeRoomScore(score, true) === true;
 
   if (multiplayerMatch) {
+    $("bonusRoundStart").hidden = true;
     window.focusForgeRoomWaitingForResults = true;
     window.focusForgeRoomResultsActive = false;
     $("resultIcon").textContent = "⏳";
