@@ -14,7 +14,7 @@
  let profile={display_name:"",avatar:"🧠",theme:"midnight",badge:"ROOKIE"},selectedAvatar="🧠";
  const xp=()=>window.FocusForgeGame?.getXP?.()||0, unlocked=list=>list.filter(item=>xp()>=item.min);
  function status(message,error=false){const el=$p("profileStatus");if(el){el.textContent=message;el.className="profile-status"+(error?" error":"");}}
- function applyTheme(id){const t=themes.find(x=>x.id===id)||themes[0];document.documentElement.style.setProperty("--bg",t.colors[0]);document.documentElement.style.setProperty("--cyan",t.colors[1]);}
+ function applyTheme(id){const t=themes.find(x=>x.id===id)||themes[0];document.documentElement.style.setProperty("--bg",t.colors[0]);document.documentElement.style.setProperty("--cyan",t.colors[1]);document.body.dataset.profileTheme=t.id;}
  function renderAvatars(){const wrap=$p("profileAvatarChoices");if(!wrap)return;wrap.replaceChildren();avatars.forEach(a=>{const b=document.createElement("button");b.type="button";b.className="profile-avatar-choice"+(selectedAvatar===a?" selected":"");b.textContent=a;b.setAttribute("aria-label","Choose avatar "+a);b.setAttribute("aria-pressed",String(selectedAvatar===a));b.onclick=()=>{selectedAvatar=a;renderAvatars();preview();};wrap.appendChild(b);});}
  function renderOptions(){
   const t=$p("profileTheme"),b=$p("profileBadge");if(!t||!b)return;t.replaceChildren();b.replaceChildren();
