@@ -1218,7 +1218,8 @@ function updatePowerupStatus() {
 
 function spawnFlyingPickup() {
   const lane = $("flyingPickups");
-  if (!active || !lane || lane.children.length >= 2) return;
+  if (!active || !lane || lane.children.length >= 1) return;
+
   const isChest = Math.random() < 0.5;
   const pickup = document.createElement("button");
   pickup.type = "button";
@@ -1227,6 +1228,27 @@ function spawnFlyingPickup() {
   pickup.innerHTML = isChest
     ? '<span aria-hidden="true">🧰</span><small>+30 XP</small>'
     : '<span aria-hidden="true">⚡</span><small>2× POINTS</small>';
+
+  // Each collectible takes a different, fast route across the entire viewport.
+  // It can enter from any edge and travel diagonally, not just through a fixed lane.
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const size = 150;
+  const edge = Math.floor(Math.random() * 4);
+  let from, to;
+  if (edge === 0) { from = [-size, Math.random() * height]; to = [width + size, Math.random() * height]; }
+  else if (edge === 1) { from = [width + size, Math.random() * height]; to = [-size, Math.random() * height]; }
+  else if (edge === 2) { from = [Math.random() * width, -size]; to = [Math.random() * width, height + size]; }
+  else { from = [Math.random() * width, height + size]; to = [Math.random() * width, -size]; }
+
+  // Randomize the collectible's size and speed a little so each pass feels different.
+  const scale = 0.82 + Math.random() * 0.36;
+  const duration = 1150 + Math.random() * 650;
+  pickup.style.position = "fixed";
+  pickup.style.left = "0";
+  pickup.style.top = "0";
+  pickup.style.zIndex = "10000";
+  pickup.style.transform = `translate3d(${from[0]}px,${from[1]}px,0) scale(${scale})`;
   pickup.addEventListener("click", () => {
     if (!active || pickup.dataset.collected === "true") return;
     pickup.dataset.collected = "true";
@@ -1243,9 +1265,13 @@ function spawnFlyingPickup() {
     }
     $("status").className = "status good";
   });
-  pickup.addEventListener("animationend", () => pickup.remove(), { once: true });
-  setTimeout(() => pickup.remove(), 6800);
+
   lane.appendChild(pickup);
+  const animation = pickup.animate([
+    { transform: `translate3d(${from[0]}px,${from[1]}px,0) scale(${scale})` },
+    { transform: `translate3d(${to[0]}px,${to[1]}px,0) scale(${scale})` }
+  ], { duration, easing: "linear", fill: "forwards" });
+  animation.onfinish = () => pickup.remove();
 }
 
 const cleared = (w,l) => !!save.cleared[key(w,l)];
@@ -1478,7 +1504,7 @@ function stop() {
   won=false;
   dailyChallengeMode=false;
   pointBoostCharges=0;
-  clearInterval(pickupInterval);
+  clearTimeout(pickupInterval);
   clearTimeout(pickupStartTimeout);
   pickupInterval=null;
   pickupStartTimeout=null;
@@ -1866,8 +1892,15 @@ function start(sharedStartAt = null) {
   updatePowerupStatus();
   pickupStartTimeout = setTimeout(() => {
     spawnFlyingPickup();
-    pickupInterval = setInterval(spawnFlyingPickup, 7600);
-  }, 2600);
+    // Random gaps keep the appearance unpredictable; the next pickup is
+    // scheduled only after the previous pass has had time to clear.
+    const scheduleNextPickup = () => {
+      if (!active) return;
+      spawnFlyingPickup();
+      pickupInterval = setTimeout(scheduleNextPickup, 4200 + Math.random() * 4200);
+    };
+    pickupInterval = setTimeout(scheduleNextPickup, 4200 + Math.random() * 4200);
+  }, 1800 + Math.random() * 1800);
 
   timer=setInterval(()=>{
 
