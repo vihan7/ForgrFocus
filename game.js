@@ -2586,6 +2586,7 @@ if (incomingChallenge) {
 
     channel.subscribe(async status => {
       if (status === "SUBSCRIBED") {
+        await window.FocusForgeProfiles?.load?.();
         await channel.track({
           user_id: currentUser.id,
           username: currentUsername || "Player",
