@@ -1370,8 +1370,11 @@ function mergeCampaignProgress(localProgress, cloudProgress) {
     xpLevels: { ...(local.xpLevels || {}), ...(cloud.xpLevels || {}) },
     dailyChallenges: { ...(local.dailyChallenges || {}), ...(cloud.dailyChallenges || {}) },
     dailyAttempts: { ...(local.dailyAttempts || {}), ...(cloud.dailyAttempts || {}) },
-    dailyQuestDate: local.dailyQuestDate || cloud.dailyQuestDate || "",
-    dailyQuests: { ...(local.dailyQuests || {}), ...(cloud.dailyQuests || {}) },
+    dailyQuestDate: [local.dailyQuestDate || "", cloud.dailyQuestDate || ""].sort().pop(),
+    dailyQuests: Object.fromEntries([...new Set([...Object.keys(local.dailyQuests || {}), ...Object.keys(cloud.dailyQuests || {})])].map(id => [id, {
+      progress: Math.max(Number(local.dailyQuests?.[id]?.progress) || 0, Number(cloud.dailyQuests?.[id]?.progress) || 0),
+      done: !!local.dailyQuests?.[id]?.done || !!cloud.dailyQuests?.[id]?.done
+    }])),
     streakShields: Math.max(Number(local.streakShields)||0, Number(cloud.streakShields)||0),
     dailyShieldDays: { ...(local.dailyShieldDays || {}), ...(cloud.dailyShieldDays || {}) },
     streakShieldMilestones: { ...(local.streakShieldMilestones || {}), ...(cloud.streakShieldMilestones || {}) }
