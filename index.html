@@ -168,6 +168,13 @@
     <p class="room-meta">Room code: <span class="room-code" id="activeRoomCode">------</span></p>
     <p class="room-meta" id="roomHostLabel"></p>
     <div class="room-roster" id="roomRoster"></div>
+    <div class="room-reaction-controls" id="roomReactionControls" hidden>
+      <span class="muted">Quick reactions</span>
+      <button class="btn secondary room-reaction" data-reaction="👏 GG" type="button">👏 GG</button>
+      <button class="btn secondary room-reaction" data-reaction="🔥 Nice!" type="button">🔥 Nice!</button>
+      <button class="btn secondary room-reaction" data-reaction="🎯 Close!" type="button">🎯 Close!</button>
+      <p id="roomReactionStatus" class="room-meta" aria-live="polite"></p>
+    </div>
     <div class="room-controls">
       <button class="btn primary" id="startRoomRoundBtn" type="button" hidden>▶ Start timed round</button>
       <button class="btn secondary" id="leaveRoomBtn" type="button">Leave room</button>
