@@ -23,31 +23,31 @@
   t.value=themes.some(x=>x.id===profile.theme&&xp()>=x.min)?profile.theme:"midnight";
   b.value=unlocked(badges).some(x=>x.id===profile.badge)?profile.badge:"ROOKIE";
  }
- function preview(){const name=($p("profileDisplayName")?.value||profile.display_name||window.currentUsername||"Player").trim(),theme=$p("profileTheme")?.value||profile.theme,badge=$p("profileBadge")?.value||profile.badge;
+ function preview(){const name=($p("profileDisplayName")?.value||profile.display_name||window.FocusForgeAccount?.username||"Player").trim(),theme=$p("profileTheme")?.value||profile.theme,badge=$p("profileBadge")?.value||profile.badge;
   if($p("profileAvatarPreview"))$p("profileAvatarPreview").textContent=selectedAvatar;
   if($p("profileNamePreview"))$p("profileNamePreview").textContent=name||"Player";
   if($p("profileBadgePreview"))$p("profileBadgePreview").textContent=badge;
   const box=$p("profilePreview");if(box)box.style.borderColor=(themes.find(x=>x.id===theme)||themes[0]).colors[1];
  }
- async function load(){if(!window.currentUser)return;const {data,error}=await window.supabaseClient.from("profile_customizations").select("display_name,avatar,theme,badge").eq("user_id",window.currentUser.id).maybeSingle();if(error){console.warn("Profile lookup:",error.message);return;}
-  if(data)profile={...profile,...data};selectedAvatar=profile.avatar||"🧠";if($p("profileDisplayName"))$p("profileDisplayName").value=profile.display_name||window.currentUsername||"";
+ async function load(){if(!window.FocusForgeAccount?.user)return;const {data,error}=await window.FocusForgeSupabase.from("profile_customizations").select("display_name,avatar,theme,badge").eq("user_id",window.FocusForgeAccount?.user.id).maybeSingle();if(error){console.warn("Profile lookup:",error.message);return;}
+  if(data)profile={...profile,...data};selectedAvatar=profile.avatar||"🧠";if($p("profileDisplayName"))$p("profileDisplayName").value=profile.display_name||window.FocusForgeAccount?.username||"";
   renderAvatars();renderOptions();$p("profileTheme").value=profile.theme||"midnight";$p("profileBadge").value=profile.badge||"ROOKIE";applyTheme(profile.theme);preview();
-  const chip=$p("profileHeaderChip");if(chip)chip.textContent=selectedAvatar+" "+(profile.display_name||window.currentUsername||"Player");
+  const chip=$p("profileHeaderChip");if(chip)chip.textContent=selectedAvatar+" "+(profile.display_name||window.FocusForgeAccount?.username||"Player");
  }
- async function save(){if(!window.currentUser){status("Sign in to save your profile. Guest progress will transfer when you create an account.",true);return;}
+ async function save(){if(!window.FocusForgeAccount?.user){status("Sign in to save your profile. Guest progress will transfer when you create an account.",true);return;}
   const display_name=$p("profileDisplayName").value.trim(),theme=$p("profileTheme").value,badge=$p("profileBadge").value;
   if(!/^[A-Za-z0-9_ -]{3,20}$/.test(display_name)){status("Display name must be 3–20 characters and use letters, numbers, spaces, _ or -.",true);return;}
   if(!unlocked(themes).some(x=>x.id===theme)||!unlocked(badges).some(x=>x.id===badge)){status("That cosmetic is not unlocked yet.",true);return;}
   const button=$p("saveProfileBtn");button.disabled=true;status("Saving your profile…");
-  try{const {error}=await window.supabaseClient.from("profile_customizations").upsert({user_id:window.currentUser.id,display_name,avatar:selectedAvatar,theme,badge,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)throw error;
+  try{const {error}=await window.FocusForgeSupabase.from("profile_customizations").upsert({user_id:window.FocusForgeAccount?.user.id,display_name,avatar:selectedAvatar,theme,badge,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)throw error;
    profile={display_name,avatar:selectedAvatar,theme,badge};applyTheme(theme);preview();$p("profileHeaderChip").textContent=selectedAvatar+" "+display_name;status("Profile saved! Your public profile is ready.");
   }catch(error){console.error(error);status(error.message||"Could not save. Run the PR #57 SQL setup first.",true);}finally{button.disabled=false;}
  }
- function open(){const modal=$p("profileOverlay");modal.classList.add("show");modal.setAttribute("aria-hidden","false");renderAvatars();renderOptions();preview();if(window.currentUser)load();else status("Guest profile preview — sign in to save your customizations.");}
+ function open(){const modal=$p("profileOverlay");modal.classList.add("show");modal.setAttribute("aria-hidden","false");renderAvatars();renderOptions();preview();if(window.FocusForgeAccount?.user)load();else status("Guest profile preview — sign in to save your customizations.");}
  function close(){$p("profileOverlay").classList.remove("show");$p("profileOverlay").setAttribute("aria-hidden","true");}
  $p("editProfileBtn")?.addEventListener("click",open);$p("closeProfileBtn")?.addEventListener("click",close);$p("closeProfileBtn2")?.addEventListener("click",close);
  $p("profileOverlay")?.addEventListener("click",e=>{if(e.target===$p("profileOverlay"))close();});$p("saveProfileBtn")?.addEventListener("click",save);
  ["profileDisplayName","profileTheme","profileBadge"].forEach(id=>$p(id)?.addEventListener("input",preview));
  window.addEventListener("focusforge:account-ready",load);window.FocusForgeProfiles=Object.freeze({load,open,close,getProfile:()=>({...profile})});
- if(window.currentUser)load();
+ if(window.FocusForgeAccount?.user)load();
 })();
