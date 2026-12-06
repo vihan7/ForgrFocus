@@ -688,3 +688,47 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
 
 body.mission-mode .daily-challenge,
 body.mission-mode .accessibility-panel {display:none!important}
+
+/* PR #57: combo feedback, ghost pace, daily objectives, and profiles */
+.combo-hud{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 12px;padding:10px;border:1px solid rgba(103,232,249,.35);border-radius:15px;background:#111d35;text-align:center}
+.combo-hud strong{font-size:1.5rem;color:var(--gold);text-shadow:0 0 16px currentColor}
+.combo-hud.fever{border-color:#ff80c8;box-shadow:0 0 24px rgba(255,80,180,.25)}
+.combo-hud span{font-size:.8rem;color:var(--muted)}
+body.combo-glow{box-shadow:inset 0 0 0 4px rgba(103,232,249,.35)}
+body.fever-glow{box-shadow:inset 0 0 0 5px rgba(255,95,190,.45)}
+body.game-hit{animation:game-hit .16s linear}
+@keyframes game-hit{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+.tile.golden-tile{position:relative!important;border-color:#ffe27a!important;box-shadow:0 0 0 2px rgba(255,205,65,.35),0 0 22px rgba(255,200,55,.55)!important;background:linear-gradient(145deg,#59451c,#2c2440)!important}
+.tile.golden-tile:after{content:"✦ +3s";position:absolute;right:5px;top:4px;padding:2px 5px;border-radius:8px;background:#ffe27a;color:#2a1c00;font-size:.62rem;font-weight:950}
+.tile.particle-hit{animation:particle-pop .18s ease-out}
+@keyframes particle-pop{50%{transform:scale(1.12);filter:brightness(1.5)}}
+.ghost-hud{margin:0 0 12px;padding:10px 12px;border:1px solid rgba(170,160,255,.25);border-radius:14px;background:#101a31}
+.ghost-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:.65rem;font-weight:900;margin-bottom:7px}
+.ghost-track{height:9px;position:relative;border-radius:999px;background:#303e5e;overflow:hidden}
+.ghost-track span{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;transition:width .12s}
+#ghostCurrentBar{background:linear-gradient(90deg,#67e8f9,#6ee7b7);z-index:1}
+#ghostBestBar{background:rgba(255,209,102,.8);z-index:0}
+.daily-quests{margin:0 0 16px;padding:16px 18px}
+.daily-quests h2{margin:3px 0 10px;font-size:1.1rem}
+.daily-quest-list{display:grid;gap:8px}
+.daily-quest{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:9px 11px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#0d172c;font-size:.8rem}
+.daily-quest small{color:var(--gold);font-weight:850}
+.daily-quest.done{border-color:rgba(110,231,183,.4)}
+.profile-header-chip{padding:7px 10px;border:1px solid rgba(103,232,249,.25);border-radius:999px;background:#111d35;color:var(--text);font-size:.76rem;font-weight:800}
+.profile-modal{text-align:left;width:min(500px,100%)}
+.profile-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.profile-modal-heading h2{margin:4px 0}
+.profile-modal label{display:block;margin:13px 0 6px;color:var(--muted);font-size:.82rem;font-weight:750}
+.profile-modal input,.profile-select{display:block;width:100%;padding:11px 12px;border:1px solid #526587;border-radius:10px;background:#0b1428;color:white;font:inherit}
+.profile-preview{display:flex;align-items:center;gap:13px;margin:15px 0;padding:14px;border:1px solid var(--cyan);border-radius:16px;background:#0b1428}
+.profile-avatar-preview{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#233453;font-size:2rem}
+.profile-preview strong,.profile-preview small{display:block}
+.profile-preview small{margin-top:4px;color:var(--gold);font-size:.7rem;font-weight:900;letter-spacing:1px}
+.profile-avatar-choices{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.profile-avatar-choice{min-height:45px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:#172541;color:white;font-size:1.35rem;cursor:pointer}
+.profile-avatar-choice.selected{border:2px solid var(--cyan);background:#253a5c;box-shadow:0 0 14px rgba(103,232,249,.2)}
+.profile-unlock-note{font-size:.72rem;margin-top:10px}
+.profile-status{min-height:22px;margin-top:10px;color:var(--green);font-size:.8rem}
+.profile-status.error{color:var(--gold)}
+@media(max-width:650px){.profile-avatar-choices{grid-template-columns:repeat(4,1fr)}.profile-header-chip{width:100%;text-align:center}}
+@media(prefers-reduced-motion:reduce){body.game-hit,.tile.particle-hit{animation:none!important}.combo-hud,.ghost-track span{transition:none!important}}
