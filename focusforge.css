@@ -650,3 +650,46 @@ body.mission-mode .level-timer {display:block!important;visibility:visible;opaci
 .tile.wrong{animation:focusforge-shake .22s ease-in-out}
 @keyframes focusforge-shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 @media(prefers-reduced-motion:reduce){.tile.wrong{animation:none!important}}
+
+
+/* Daily challenge and arcade-style collectible power-ups */
+.daily-challenge {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  margin:0 0 18px;
+  padding:18px 20px;
+  border:1px solid rgba(255,209,102,.34);
+  background:linear-gradient(115deg,rgba(44,43,83,.96),rgba(18,30,57,.96));
+}
+.daily-challenge-copy {min-width:0}
+.daily-challenge h2 {margin:3px 0 6px;font-size:1.18rem}
+.daily-challenge-meta {display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;color:var(--gold);font-size:.82rem;font-weight:800}
+.daily-reset-note {font-size:.7rem;margin-top:7px}
+.daily-challenge > button {flex:0 0 auto}
+.daily-challenge > button:disabled {opacity:.7}
+.powerup-lane {margin:0 0 14px;padding:10px 12px;border:1px solid rgba(103,232,249,.25);border-radius:16px;background:linear-gradient(100deg,#111e39,#182847);overflow:hidden}
+.powerup-lane-heading {display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.78rem}
+.powerup-lane-heading strong {color:var(--cyan)}
+.powerup-lane-heading span {color:var(--gold);text-align:right}
+.flying-pickups {position:relative;height:58px;margin-top:5px;overflow:hidden}
+.flying-pickup {position:absolute;top:4px;left:-100px;display:flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid rgba(255,255,255,.22);border-radius:999px;color:#10162b;font-weight:900;cursor:pointer;box-shadow:0 5px 18px rgba(0,0,0,.28);animation:focusforge-flyby 6.8s linear forwards;white-space:nowrap}
+.flying-pickup span {font-size:1.45rem}
+.flying-pickup small {font-size:.72rem}
+.pickup-chest {background:linear-gradient(110deg,#ffe08a,#ffb84d)}
+.pickup-booster {background:linear-gradient(110deg,#a9f4ff,#83a7ff)}
+.flying-pickup:hover {filter:brightness(1.12);transform:scale(1.06)}
+@keyframes focusforge-flyby {from{left:-105px}to{left:calc(100% + 110px)}}
+@media(max-width:650px) {
+  .daily-challenge {align-items:flex-start;flex-direction:column}
+  .daily-challenge > button {width:100%}
+  .powerup-lane-heading {align-items:flex-start;flex-direction:column}
+  .powerup-lane-heading span {text-align:left}
+}
+@media(prefers-reduced-motion:reduce) {
+  .flying-pickup {animation:none;left:calc(100% - 145px)}
+}
+
+body.mission-mode .daily-challenge,
+body.mission-mode .accessibility-panel {display:none!important}

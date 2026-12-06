@@ -198,6 +198,20 @@
     <p class="accessibility-note">Voice playback uses speech voices available on your device. Sound can be turned off at any time.</p>
   </section>
 
+  <section class="daily-challenge tip" aria-labelledby="dailyChallengeHeading">
+    <div class="daily-challenge-copy">
+      <div class="eyebrow">🌟 THE DAILY DROP</div>
+      <h2 id="dailyChallengeHeading">Daily Challenge</h2>
+      <p id="dailyChallengeDescription">A fresh mission for everyone, every day.</p>
+      <div class="daily-challenge-meta">
+        <span id="dailyChallengeReward">🎁 Reward: 250 bonus XP</span>
+        <span id="dailyChallengeStreak">🔥 Streak: 0 days</span>
+      </div>
+      <p class="daily-reset-note">New challenge every day at 00:00 UTC. Guests can play too.</p>
+    </div>
+    <button class="btn primary" id="startDailyChallenge" type="button">▶ Play today's challenge</button>
+  </section>
+
 <div class="layout">
 
 <section class="panel">
@@ -233,6 +247,14 @@
       <b id="ruleText">Ready for your mission?</b>
     </div>
     <div class="symbol" id="symbol">✦</div>
+  </div>
+
+  <div class="powerup-lane" id="powerupLane" hidden>
+    <div class="powerup-lane-heading">
+      <strong>🎁 Supply run</strong>
+      <span id="powerupStatus" aria-live="polite">Catch the flying rewards!</span>
+    </div>
+    <div class="flying-pickups" id="flyingPickups" aria-label="Flying collectible rewards"></div>
   </div>
 
   <div class="grid" id="grid"></div>

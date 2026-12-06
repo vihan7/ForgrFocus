@@ -753,7 +753,7 @@ supabaseClient.auth.onAuthStateChange((_event, session) => {
 
     // Clear the in-memory campaign immediately when switching accounts.
     // The new account's data is loaded below, after its identity is confirmed.
-    save = { cleared:{}, stars:{}, best:0, xp:0, xpLevels:{} };
+    save = { cleared:{}, stars:{}, best:0, xp:0, xpLevels:{}, dailyChallenges:{} };
     wi = 0;
     li = 0;
     if (!currentUser) {
@@ -1094,7 +1094,8 @@ let save = {
   stars:{},
   best:0,
   xp:0,
-  xpLevels:{}
+  xpLevels:{},
+  dailyChallenges:{}
 };
 
 // Guest progress is kept separate. Signed-in accounts load only their own
@@ -1130,6 +1131,7 @@ if (!Number.isFinite(save.xp)) {
   });
 }
 if (!save.xpLevels || typeof save.xpLevels !== "object") save.xpLevels = {};
+if (!save.dailyChallenges || typeof save.dailyChallenges !== "object") save.dailyChallenges = {};
 if (!Number.isFinite(save.best)) save.best = 0;
 
 // Friend challenges are intentionally restricted to World 1, which guests can play.
@@ -1161,7 +1163,90 @@ let wi=0,
     puzzleDone=false,
     roundsCompleted=0,
     levelDuration=0,
-    won=false;
+    won=false,
+    dailyChallengeMode=false,
+    pointBoostCharges=0,
+    pickupInterval=null,
+    pickupStartTimeout=null;
+
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function todayDailyLevelIndex() {
+  const dayNumber = Math.floor(Date.parse(todayKey() + "T00:00:00Z") / 86400000);
+  return dayNumber % worlds[0].levels.length;
+}
+
+function dailyChallengeStreak() {
+  const completed = save.dailyChallenges || {};
+  let cursor = new Date(todayKey() + "T00:00:00Z");
+  if (!completed[todayKey()]) cursor.setUTCDate(cursor.getUTCDate() - 1);
+  let streak = 0;
+  while (streak < 365 && completed[cursor.toISOString().slice(0, 10)]) {
+    streak++;
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  return streak;
+}
+
+function renderDailyChallenge() {
+  const levelIndex = todayDailyLevelIndex();
+  const levelName = worlds[0].levels[levelIndex][0];
+  const completed = !!save.dailyChallenges?.[todayKey()];
+  const description = $("dailyChallengeDescription");
+  const reward = $("dailyChallengeReward");
+  const streak = $("dailyChallengeStreak");
+  const button = $("startDailyChallenge");
+  if (!description || !button) return;
+  description.textContent = completed
+    ? "Today's " + levelName + " mission is complete. Your bonus has been claimed!"
+    : "Today's mission: clear " + levelName + " in one run (5 rounds) to earn 250 bonus XP.";
+  reward.textContent = completed ? "🏆 Today's 250 XP reward claimed" : "🎁 Reward: 250 bonus XP";
+  streak.textContent = "🔥 Streak: " + dailyChallengeStreak() + " day" + (dailyChallengeStreak() === 1 ? "" : "s");
+  button.disabled = completed || active;
+  button.textContent = completed ? "✓ Challenge completed" : active && dailyChallengeMode ? "Daily challenge in progress…" : "▶ Play today's challenge";
+}
+
+function updatePowerupStatus() {
+  const status = $("powerupStatus");
+  if (!status) return;
+  status.textContent = pointBoostCharges > 0
+    ? "⚡ Double points for your next " + pointBoostCharges + " correct picks!"
+    : "Catch a flying XP chest or point booster!";
+}
+
+function spawnFlyingPickup() {
+  const lane = $("flyingPickups");
+  if (!active || !lane || lane.children.length >= 2) return;
+  const isChest = Math.random() < 0.5;
+  const pickup = document.createElement("button");
+  pickup.type = "button";
+  pickup.className = "flying-pickup " + (isChest ? "pickup-chest" : "pickup-booster");
+  pickup.setAttribute("aria-label", isChest ? "Collect 30 bonus XP" : "Collect a double-points booster");
+  pickup.innerHTML = isChest
+    ? '<span aria-hidden="true">🧰</span><small>+30 XP</small>'
+    : '<span aria-hidden="true">⚡</span><small>2× POINTS</small>';
+  pickup.addEventListener("click", () => {
+    if (!active || pickup.dataset.collected === "true") return;
+    pickup.dataset.collected = "true";
+    pickup.remove();
+    if (isChest) {
+      save.xp = (Number(save.xp) || 0) + 30;
+      persist();
+      stats();
+      $("status").textContent = "XP chest collected! +30 XP";
+    } else {
+      pointBoostCharges = Math.min(6, pointBoostCharges + 3);
+      updatePowerupStatus();
+      $("status").textContent = "Point boost activated! Your next 3 correct picks are worth double.";
+    }
+    $("status").className = "status good";
+  });
+  pickup.addEventListener("animationend", () => pickup.remove(), { once: true });
+  setTimeout(() => pickup.remove(), 6800);
+  lane.appendChild(pickup);
+}
 
 const cleared = (w,l) => !!save.cleared[key(w,l)];
 
@@ -1217,7 +1302,8 @@ function mergeCampaignProgress(localProgress, cloudProgress) {
     stars: {},
     best: Math.max(Number(local.best) || 0, Number(cloud.best) || 0),
     xp: Math.max(Number(local.xp) || 0, Number(cloud.xp) || 0),
-    xpLevels: { ...(local.xpLevels || {}), ...(cloud.xpLevels || {}) }
+    xpLevels: { ...(local.xpLevels || {}), ...(cloud.xpLevels || {}) },
+    dailyChallenges: { ...(local.dailyChallenges || {}), ...(cloud.dailyChallenges || {}) }
   };
 
   // Completion is permanent in the merge: true on either source wins.
@@ -1390,6 +1476,17 @@ function stop() {
   roundsCompleted=0;
   levelDuration=0;
   won=false;
+  dailyChallengeMode=false;
+  pointBoostCharges=0;
+  clearInterval(pickupInterval);
+  clearTimeout(pickupStartTimeout);
+  pickupInterval=null;
+  pickupStartTimeout=null;
+  const pickupLane = $("powerupLane");
+  if (pickupLane) pickupLane.hidden=true;
+  const pickupField = $("flyingPickups");
+  if (pickupField) pickupField.replaceChildren();
+  updatePowerupStatus();
 
 }
 
@@ -1503,6 +1600,7 @@ function render() {
   drawWorlds();
   drawLevels();
   stats();
+  renderDailyChallenge();
 
   const world = worlds[wi];
   const level = world.levels[li];
@@ -1511,9 +1609,11 @@ function render() {
     `WORLD ${wi+1} · LEVEL ${li+1}`;
 
   $("missionTitle").textContent = level[0];
-  $("missionDesc").textContent = incomingChallenge && wi === 0 && li === incomingChallenge.levelIndex
-    ? level[1] + " Friend challenge: beat " + incomingChallenge.targetScore.toLocaleString() + " points!"
-    : level[1];
+  $("missionDesc").textContent = dailyChallengeMode
+    ? "DAILY CHALLENGE: clear all five rounds to earn 250 bonus XP!"
+    : incomingChallenge && wi === 0 && li === incomingChallenge.levelIndex
+      ? level[1] + " Friend challenge: beat " + incomingChallenge.targetScore.toLocaleString() + " points!"
+      : level[1];
   $("worldIcon").textContent = world.icon;
 
   $("tip").textContent = [
@@ -1622,7 +1722,13 @@ function choose(index,button) {
     const safeTimeLeft = Number.isFinite(Number(timeLeft)) ? Math.max(0, Number(timeLeft)) : 0;
     const safeLevelDuration = Number.isFinite(Number(levelDuration)) ? Math.max(1, Number(levelDuration)) : 1;
     const pointsForThisTarget = Math.max(10, Math.ceil(100 * (safeTimeLeft / safeLevelDuration)));
-    score = (Number.isFinite(Number(score)) ? Number(score) : 0) + pointsForThisTarget;
+    const boostedPoints = pointBoostCharges > 0;
+    score = (Number.isFinite(Number(score)) ? Number(score) : 0) +
+      pointsForThisTarget * (boostedPoints ? 2 : 1);
+    if (boostedPoints) {
+      pointBoostCharges--;
+      updatePowerupStatus();
+    }
     button.className="tile correct";
     button.textContent="✓";
 
@@ -1726,14 +1832,17 @@ function start(sharedStartAt = null) {
     return;
   }
 
-  if(!unlocked(wi,li)) return;
+  if(!unlocked(wi,li) && !dailyChallengeMode) return;
 
   enterMissionMode();
+  const launchAsDailyChallenge = dailyChallengeMode;
   stop();
+  dailyChallengeMode = launchAsDailyChallenge;
   const campaignTimer = $("levelTimer");
   if (campaignTimer) { campaignTimer.style.display = "block"; campaignTimer.style.visibility = "visible"; }
 
   active=true;
+  renderDailyChallenge();
   if (typeof gtag === "function") gtag("event", "focusforge_level_start", { world: wi + 1, level: li + 1, guest: !currentUser });
 
   const level=worlds[wi].levels[li];
@@ -1752,6 +1861,13 @@ function start(sharedStartAt = null) {
   $("start").textContent="Mission in progress…";
 
   puzzle();
+  const powerupLane = $("powerupLane");
+  if (powerupLane) powerupLane.hidden = false;
+  updatePowerupStatus();
+  pickupStartTimeout = setTimeout(() => {
+    spawnFlyingPickup();
+    pickupInterval = setInterval(spawnFlyingPickup, 7600);
+  }, 2600);
 
   timer=setInterval(()=>{
 
@@ -1790,6 +1906,14 @@ function finish(success) {
   active=false;
   clearInterval(timer);
   timer=null;
+  clearInterval(pickupInterval);
+  clearTimeout(pickupStartTimeout);
+  pickupInterval=null;
+  pickupStartTimeout=null;
+  const pickupLane = $("powerupLane");
+  if (pickupLane) pickupLane.hidden=true;
+  const pickupField = $("flyingPickups");
+  if (pickupField) pickupField.replaceChildren();
 
   [...$("grid").children].forEach(tile=>{
     tile.disabled=true;
@@ -1805,6 +1929,8 @@ function finish(success) {
   save.xp = Number.isFinite(Number(save.xp)) ? Number(save.xp) : 0;
   attempts = Number.isFinite(Number(attempts)) ? Number(attempts) : 0;
   correct = Number.isFinite(Number(correct)) ? Number(correct) : 0;
+
+  let dailyBonusXp = 0;
 
   if(success) {
 
@@ -1838,6 +1964,14 @@ function finish(success) {
       save.xpLevels[levelKey] = true;
     }
 
+    save.dailyChallenges = save.dailyChallenges || {};
+    if (dailyChallengeMode && !save.dailyChallenges[todayKey()]) {
+      dailyBonusXp = 250;
+      save.dailyChallenges[todayKey()] = true;
+      save.xp = (Number(save.xp) || 0) + dailyBonusXp;
+    }
+
+    const totalXpEarned = xpEarned + dailyBonusXp;
     save.best=Math.max(save.best,score);
 
     persist();
@@ -1902,7 +2036,7 @@ function finish(success) {
       : "";
     $("resultText").textContent =
       completionMessage +
-      `You earned ${stars} star(s), scored ${score}, and had ${Math.round(accuracy*100)}% accuracy. ${xpEarned ? "You earned " + xpEarned + " XP!" : "This level was already cleared, so no bonus XP this time."} Your total is ${save.xp} XP.` +
+      `You earned ${stars} star(s), scored ${score}, and had ${Math.round(accuracy*100)}% accuracy. ${dailyBonusXp ? "Daily challenge bonus: +250 XP! " : ""}${totalXpEarned ? "You earned " + totalXpEarned + " XP!" : "This level was already cleared, so no bonus XP this time."} Your total is ${save.xp} XP.` +
       accountNudge +
       challengeResult;
 
@@ -1934,8 +2068,9 @@ function finish(success) {
     $("status").className="status bad";
   }
 
+  dailyChallengeMode = false;
   stats();
-
+  renderDailyChallenge();
 
   const multiplayerMatch =
     typeof window.focusForgeRoomScore === "function" &&
@@ -2015,6 +2150,16 @@ function continueGame() {
 
 $("start").onclick=start;
 
+$("startDailyChallenge").onclick = () => {
+  if (save.dailyChallenges?.[todayKey()]) return;
+  stop();
+  wi = 0;
+  li = todayDailyLevelIndex();
+  dailyChallengeMode = true;
+  render();
+  start();
+};
+
 $("restart").onclick=()=>{
 
   stop();
@@ -2075,7 +2220,8 @@ $("resetProgress").onclick=()=>{
       stars:{},
       best:0,
       xp:0,
-      xpLevels:{}
+      xpLevels:{},
+      dailyChallenges:{}
     };
 
     persist();
