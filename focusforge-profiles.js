@@ -43,7 +43,7 @@
    profile={display_name,avatar:selectedAvatar,theme,badge};applyTheme(theme);preview();$p("profileHeaderChip").textContent=selectedAvatar+" "+display_name;status("Profile saved! Your public profile is ready.");
   }catch(error){console.error(error);status(error.message||"Could not save. Run the PR #57 SQL setup first.",true);}finally{button.disabled=false;}
  }
- function open(){const modal=$p("profileOverlay");modal.classList.add("show");modal.setAttribute("aria-hidden","false");renderAvatars();renderOptions();preview();if(window.FocusForgeAccount?.user)load();else status("Guest profile preview — sign in to save your customizations.");}
+ function open(){if(!window.FocusForgeAccount?.user){status("Sign in to customize your profile.");$p("showAuth")?.click();return;}const modal=$p("profileOverlay");modal.classList.add("show");modal.setAttribute("aria-hidden","false");renderAvatars();renderOptions();preview();load();}
  function close(){$p("profileOverlay").classList.remove("show");$p("profileOverlay").setAttribute("aria-hidden","true");}
  $p("editProfileBtn")?.addEventListener("click",open);$p("closeProfileBtn")?.addEventListener("click",close);$p("closeProfileBtn2")?.addEventListener("click",close);
  $p("profileOverlay")?.addEventListener("click",e=>{if(e.target===$p("profileOverlay"))close();});$p("saveProfileBtn")?.addEventListener("click",save);
