@@ -21,6 +21,8 @@ let campaignProgressLoadPromise = null;
 let campaignProgressSaveTimer = null;
 let lazarMode = false;
 let lazarVerified = false;
+window.FocusForgeSupabase=supabaseClient;
+window.FocusForgeAccount={get user(){return currentUser;},get username(){return currentUsername;}};
 
 const LAZAR_TOKEN_KEY = "focusforge-lazar-verification-token";
 const TURNSTILE_SITE_KEY = "0x4AAAAAAGea6qsplIvXVbbN";
@@ -191,8 +193,9 @@ function updateAccountUI() {
 
   // Account-specific stats are hidden when signed out. Saved progress remains
   // stored locally and will be shown again after the player signs back in.
-  $("playerStatsPanel").hidden = !currentUser;
-  $("xpStatsPanel").hidden = !currentUser;
+  $("playerStatsPanel").hidden = false;
+  $("xpStatsPanel").hidden = false;
+  if(currentUser)window.dispatchEvent(new Event("focusforge:account-ready"));
 
   // Refresh the progress label immediately when auth state changes. This
   // prevents the initial guest-state label from remaining after login.
@@ -787,6 +790,10 @@ supabaseClient.auth.onAuthStateChange((_event, session) => {
    LEADERBOARD SCORE SAVING
 ========================================= */
 
+async function saveDailyChallengeScore(score,levelNumber){
+ if(!currentUser)return;
+ supabaseClient.from("daily_challenge_entries").upsert({user_id:currentUser.id,username:currentUsername||"Player",challenge_date:new Date().toISOString().slice(0,10),score:Math.max(0,Math.floor(Number(score)||0)),level_number:levelNumber},{onConflict:"user_id,challenge_date"}).then(({error})=>{if(error)console.error("Daily leaderboard save failed. Run PR #57 SQL setup:",error);});
+}
 async function saveLeaderboardScore(score, levelNumber) {
 
   if (!currentUser) return;
@@ -861,6 +868,10 @@ async function loadLeaderboard() {
 
     if (error) throw error;
 
+    const profileResult = await supabaseClient.from("profile_customizations")
+      .select("user_id,display_name,avatar,badge")
+      .in("user_id", data.map(player => player.user_id));
+    const publicProfiles = new Map((profileResult.data || []).map(profile => [profile.user_id, profile]));
     const list = $("leaderboardList");
     list.innerHTML = "";
 
@@ -922,8 +933,11 @@ async function loadLeaderboard() {
         rank === 3 ? "🥉" :
         "#" + rank;
 
+      const publicProfile = publicProfiles.get(player.user_id);
+      const publicName = player.is_anonymous ? name : (publicProfile?.display_name || name);
       const playerName = document.createElement("strong");
-      playerName.textContent = medal + " " + name;
+      playerName.textContent = medal + " " + (player.is_anonymous ? "" : (publicProfile?.avatar || "🧠") + " ") + publicName +
+        (!player.is_anonymous && publicProfile?.badge ? " · " + publicProfile.badge : "");
       playerName.style.overflowWrap = "anywhere";
 
       const playerLevel = document.createElement("span");
@@ -1095,7 +1109,8 @@ let save = {
   best:0,
   xp:0,
   xpLevels:{},
-  dailyChallenges:{}
+  dailyChallenges:{},dailyAttempts:{},dailyQuestDate:"",dailyQuests:{},
+  streakShields:0,dailyShieldDays:{},streakShieldMilestones:{}
 };
 
 // Guest progress is kept separate. Signed-in accounts load only their own
@@ -1132,6 +1147,11 @@ if (!Number.isFinite(save.xp)) {
 }
 if (!save.xpLevels || typeof save.xpLevels !== "object") save.xpLevels = {};
 if (!save.dailyChallenges || typeof save.dailyChallenges !== "object") save.dailyChallenges = {};
+if(!save.dailyAttempts||typeof save.dailyAttempts!=="object")save.dailyAttempts={};
+if(!save.dailyQuests||typeof save.dailyQuests!=="object")save.dailyQuests={};
+if(!save.dailyShieldDays||typeof save.dailyShieldDays!=="object")save.dailyShieldDays={};
+if(!save.streakShieldMilestones||typeof save.streakShieldMilestones!=="object")save.streakShieldMilestones={};
+if(!Number.isFinite(save.streakShields))save.streakShields=0;
 if (!Number.isFinite(save.best)) save.best = 0;
 
 // Friend challenges are intentionally restricted to World 1, which guests can play.
@@ -1167,10 +1187,14 @@ let wi=0,
     dailyChallengeMode=false,
     pointBoostCharges=0,
     pickupInterval=null,
-    pickupStartTimeout=null;
+    pickupStartTimeout=null,
+    dailyRandom=null,
+    lastLevelXpEarned=0;
 
-function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+function todayKey() { return new Date().toISOString().slice(0, 10); }
+function createDailyRandom() {
+ let seed=Number(todayKey().replace(/-/g,""))>>>0;
+ return ()=>{seed=(seed+0x6D2B79F5)>>>0;let v=seed;v=Math.imul(v^(v>>>15),v|1);v^=v+Math.imul(v^(v>>>7),v|61);return ((v^(v>>>14))>>>0)/4294967296;};
 }
 
 function todayDailyLevelIndex() {
@@ -1179,33 +1203,36 @@ function todayDailyLevelIndex() {
 }
 
 function dailyChallengeStreak() {
-  const completed = save.dailyChallenges || {};
-  let cursor = new Date(todayKey() + "T00:00:00Z");
-  if (!completed[todayKey()]) cursor.setUTCDate(cursor.getUTCDate() - 1);
-  let streak = 0;
-  while (streak < 365 && completed[cursor.toISOString().slice(0, 10)]) {
-    streak++;
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
-  }
-  return streak;
+ const completed=save.dailyChallenges||{},protectedDays=save.dailyShieldDays||{};
+ let cursor=new Date(todayKey()+"T00:00:00Z");
+ if(!completed[todayKey()]&&!protectedDays[todayKey()])cursor.setUTCDate(cursor.getUTCDate()-1);
+ let streak=0;while(streak<365){const date=cursor.toISOString().slice(0,10);if(!completed[date]&&!protectedDays[date])break;streak++;cursor.setUTCDate(cursor.getUTCDate()-1);}return streak;
 }
+const questDayNumber=Math.floor(Date.parse(todayKey()+"T00:00:00Z")/86400000);
+const perfectTarget=questDayNumber%2?2:1,clearTarget=questDayNumber%2?4:3,pickupTarget=questDayNumber%3===0?3:2;
+const dailyQuestDefinitions=[
+ {id:"perfect",label:"Clear "+perfectTarget+" level(s) with 100% accuracy",target:perfectTarget,reward:perfectTarget===1?60:100},
+ {id:"clears",label:"Clear "+clearTarget+" campaign levels",target:clearTarget,reward:clearTarget===3?75:100},
+ {id:"pickups",label:"Catch "+pickupTarget+" flying power-ups",target:pickupTarget,reward:pickupTarget===2?50:75}
+];
+function ensureDailyQuests(){if(save.dailyQuestDate!==todayKey()){save.dailyQuestDate=todayKey();save.dailyQuests={};dailyQuestDefinitions.forEach(q=>save.dailyQuests[q.id]={progress:0,done:false});persist();}dailyQuestDefinitions.forEach(q=>{if(!save.dailyQuests[q.id])save.dailyQuests[q.id]={progress:0,done:false};});}
+function updateDailyQuest(id,amount=1){ensureDailyQuests();const def=dailyQuestDefinitions.find(q=>q.id===id);if(!def)return;const state=save.dailyQuests[id];if(state.done)return;state.progress=Math.min(def.target,(Number(state.progress)||0)+amount);if(state.progress>=def.target){state.done=true;save.xp=(Number(save.xp)||0)+def.reward;$("status").textContent="Daily quest completed: +"+def.reward+" XP!";$("status").className="status good";}persist();stats();window.dispatchEvent(new Event("focusforge:quests-updated"));}
 
 function renderDailyChallenge() {
   const levelIndex = todayDailyLevelIndex();
   const levelName = worlds[0].levels[levelIndex][0];
   const completed = !!save.dailyChallenges?.[todayKey()];
+  const attempted = !!save.dailyAttempts?.[todayKey()];
   const description = $("dailyChallengeDescription");
   const reward = $("dailyChallengeReward");
   const streak = $("dailyChallengeStreak");
   const button = $("startDailyChallenge");
   if (!description || !button) return;
-  description.textContent = completed
-    ? "Today's " + levelName + " mission is complete. Your bonus has been claimed!"
-    : "Today's mission: clear " + levelName + " in one run (5 rounds) to earn 250 bonus XP.";
-  reward.textContent = completed ? "🏆 Today's 250 XP reward claimed" : "🎁 Reward: 250 bonus XP";
-  streak.textContent = "🔥 Streak: " + dailyChallengeStreak() + " day" + (dailyChallengeStreak() === 1 ? "" : "s");
-  button.disabled = completed || active;
-  button.textContent = completed ? "✓ Challenge completed" : active && dailyChallengeMode ? "Daily challenge in progress…" : "▶ Play today's challenge";
+  description.textContent=completed?"Today's "+levelName+" mission is complete. Your bonus has been claimed!":attempted?"You used today's official attempt. A new seeded board arrives at 00:00 UTC.":"Today's mission: clear "+levelName+" in one run (5 rounds) to earn 250 bonus XP.";
+  reward.textContent=completed?"🏆 Today's 250 XP reward claimed":"🎁 Reward: 250 bonus XP";
+  streak.textContent="🔥 Streak: "+dailyChallengeStreak()+" days · 🛡️ Shields: "+(save.streakShields||0);
+  button.disabled=completed||attempted||active;
+  button.textContent=completed?"✓ Challenge completed":attempted?"✓ Attempt used today":active&&dailyChallengeMode?"Daily challenge in progress…":"▶ Play today's challenge";
 }
 
 function updatePowerupStatus() {
@@ -1267,12 +1294,12 @@ function spawnFlyingPickup() {
     pickup.remove();
     if (isChest) {
       save.xp = (Number(save.xp) || 0) + 30;
-      persist();
+      updateDailyQuest("pickups");persist();
       stats();
       $("status").textContent = "XP chest collected! +30 XP";
     } else {
       pointBoostCharges = Math.min(6, pointBoostCharges + 3);
-      updatePowerupStatus();
+      updateDailyQuest("pickups");updatePowerupStatus();
       $("status").textContent = "Point boost activated! Your next 3 correct picks are worth double.";
     }
     $("status").className = "status good";
@@ -1341,7 +1368,16 @@ function mergeCampaignProgress(localProgress, cloudProgress) {
     best: Math.max(Number(local.best) || 0, Number(cloud.best) || 0),
     xp: Math.max(Number(local.xp) || 0, Number(cloud.xp) || 0),
     xpLevels: { ...(local.xpLevels || {}), ...(cloud.xpLevels || {}) },
-    dailyChallenges: { ...(local.dailyChallenges || {}), ...(cloud.dailyChallenges || {}) }
+    dailyChallenges: { ...(local.dailyChallenges || {}), ...(cloud.dailyChallenges || {}) },
+    dailyAttempts: { ...(local.dailyAttempts || {}), ...(cloud.dailyAttempts || {}) },
+    dailyQuestDate: [local.dailyQuestDate || "", cloud.dailyQuestDate || ""].sort().pop(),
+    dailyQuests: Object.fromEntries([...new Set([...Object.keys(local.dailyQuests || {}), ...Object.keys(cloud.dailyQuests || {})])].map(id => [id, {
+      progress: Math.max(Number(local.dailyQuests?.[id]?.progress) || 0, Number(cloud.dailyQuests?.[id]?.progress) || 0),
+      done: !!local.dailyQuests?.[id]?.done || !!cloud.dailyQuests?.[id]?.done
+    }])),
+    streakShields: Math.max(Number(local.streakShields)||0, Number(cloud.streakShields)||0),
+    dailyShieldDays: { ...(local.dailyShieldDays || {}), ...(cloud.dailyShieldDays || {}) },
+    streakShieldMilestones: { ...(local.streakShieldMilestones || {}), ...(cloud.streakShieldMilestones || {}) }
   };
 
   // Completion is permanent in the merge: true on either source wins.
@@ -1464,7 +1500,7 @@ function stats() {
   const totalStars = totalLevels * 3;
   $("stars").textContent = st + " / " + totalStars;
   $("best").textContent = save.best;
-  $("clearedCount").textContent = currentUser ? ct + " / " + totalLevels + " cleared" : "";
+  $("clearedCount").textContent = ct + " / " + totalLevels + " cleared";
 
   $("fill").style.width = (ct/totalLevels*100) + "%";
 
@@ -1525,7 +1561,7 @@ function stop() {
   const pickupField = $("flyingPickups");
   if (pickupField) pickupField.replaceChildren();
   updatePowerupStatus();
-
+  window.FocusForgeArcade?.reset?.();
 }
 
 window.focusForgeResetSessionOnLogout = () => {
@@ -1704,11 +1740,8 @@ function puzzle() {
   const level = worlds[wi].levels[li];
   currentPuzzleType = typeof level[7] === "string" ? level[7] : "classic";
   currentPuzzleModel = puzzleEngine.generate(currentPuzzleType, {
-    colors,
-    shapes,
-    boardSize: level[3],
-    targetCount: level[4]
-  });
+    colors, shapes, boardSize: level[3], targetCount: level[4]
+  }, dailyChallengeMode ? dailyRandom : Math.random);
 
   tiles = currentPuzzleModel.tiles || [];
   targets = puzzleEngine.getTargetIndices(currentPuzzleType, currentPuzzleModel);
@@ -1728,6 +1761,9 @@ function puzzle() {
     columns: level[3] <= 9 ? 3 : 4
   });
   puzzleRevealTimer = renderResult?.timer ?? null;
+  const random=dailyChallengeMode?dailyRandom:Math.random;
+  const distractors=tiles.map((_,index)=>index).filter(index=>!targets.includes(index));
+  if(distractors.length&&random()<0.28){const goldenIndex=distractors[Math.floor(random()*distractors.length)],goldenButton=$("grid").children[goldenIndex];if(goldenButton){goldenButton.dataset.golden="true";goldenButton.classList.add("golden-tile");goldenButton.setAttribute("aria-label",goldenButton.getAttribute("aria-label")+", golden bonus shape, adds 3 seconds");targets.push(goldenIndex);}}
 
   const mistakeRule = Number.isFinite(level[5])
     ? " · Max mistakes: " + level[5]
@@ -1750,28 +1786,33 @@ function choose(index,button) {
 
   const level = worlds[wi].levels[li];
   if (!currentPuzzleModel) return;
-  const isTarget = puzzleEngine.isTarget(currentPuzzleType, currentPuzzleModel, index);
-  selected.add(index);
-  attempts++;
+  const isGolden=button.dataset.golden==="true";
+  const isTarget=isGolden||puzzleEngine.isTarget(currentPuzzleType,currentPuzzleModel,index);
+  selected.add(index);attempts++;
 
   if(isTarget) {
 
     correct++;
+    const comboMultiplier=window.FocusForgeArcade?.onCorrect?.()||1;
+    if(isGolden){if(Number.isFinite(Number(sharedLevelDeadline)))sharedLevelDeadline+=3000;timeLeft=Math.min(levelDuration+3,timeLeft+3);score+=25;}
     const safeTimeLeft = Number.isFinite(Number(timeLeft)) ? Math.max(0, Number(timeLeft)) : 0;
     const safeLevelDuration = Number.isFinite(Number(levelDuration)) ? Math.max(1, Number(levelDuration)) : 1;
     const pointsForThisTarget = Math.max(10, Math.ceil(100 * (safeTimeLeft / safeLevelDuration)));
     const boostedPoints = pointBoostCharges > 0;
     score = (Number.isFinite(Number(score)) ? Number(score) : 0) +
-      pointsForThisTarget * (boostedPoints ? 2 : 1);
+      pointsForThisTarget * comboMultiplier * (boostedPoints ? 2 : 1);
     if (boostedPoints) {
       pointBoostCharges--;
       updatePowerupStatus();
     }
     button.className="tile correct";
-    button.textContent="✓";
+    button.classList.add("particle-hit");
+    window.FocusForgeArcade?.particle?.(button);
+    button.textContent=isGolden?"✦":"✓";
 
   } else {
 
+    window.FocusForgeArcade?.onWrong?.();
     score=Math.max(0,(Number.isFinite(Number(score)) ? Number(score) : 0)-50);
     const wrongPickPenalty = Number.isFinite(Number(level[6])) ? Math.max(0, Number(level[6])) : 2;
     if (Number.isFinite(Number(sharedLevelDeadline))) {
@@ -1786,6 +1827,8 @@ function choose(index,button) {
   }
 
   button.disabled=true;
+  const progressPercent=Math.min(100,roundsCompleted*20+(selected.size/Math.max(1,tiles.length))*20);
+  window.FocusForgeArcade?.progress?.(progressPercent,wi,li);
   stats();
 
   // Worlds 4 and 5 add a limited-mistake rule. Older worlds have no limit.
@@ -1873,9 +1916,10 @@ function start(sharedStartAt = null) {
   if(!unlocked(wi,li) && !dailyChallengeMode) return;
 
   enterMissionMode();
-  const launchAsDailyChallenge = dailyChallengeMode;
-  stop();
-  dailyChallengeMode = launchAsDailyChallenge;
+  const launchAsDailyChallenge=dailyChallengeMode;
+  stop();lastLevelXpEarned=0;dailyChallengeMode=launchAsDailyChallenge;
+  dailyRandom=launchAsDailyChallenge?createDailyRandom():null;
+  window.FocusForgeArcade?.reset?.();
   const campaignTimer = $("levelTimer");
   if (campaignTimer) { campaignTimer.style.display = "block"; campaignTimer.style.visibility = "visible"; }
 
@@ -1943,10 +1987,11 @@ window.focusForgeStartRoomLevel = (worldIndex, levelIndex, startAt = null) => {
 ========================================= */
 
 function finish(success) {
-
-  if(!active) return;
-
-  $("challengeFriend").hidden = true;
+  if(!active)return;
+  const wasDailyChallenge=dailyChallengeMode;
+  $("privateRoomRematch").hidden=true;
+  $("roomReactionControls").hidden=true;
+  $("challengeFriend").hidden=true;
   active=false;
   clearInterval(timer);
   timer=null;
@@ -2009,13 +2054,18 @@ function finish(success) {
     }
 
     save.dailyChallenges = save.dailyChallenges || {};
-    if (dailyChallengeMode && !save.dailyChallenges[todayKey()]) {
-      dailyBonusXp = 250;
-      save.dailyChallenges[todayKey()] = true;
-      save.xp = (Number(save.xp) || 0) + dailyBonusXp;
+    if(wasDailyChallenge&&!save.dailyChallenges[todayKey()]){
+      dailyBonusXp=250;
+      const yesterday=new Date(todayKey()+"T00:00:00Z");yesterday.setUTCDate(yesterday.getUTCDate()-1);
+      const before=new Date(yesterday);before.setUTCDate(before.getUTCDate()-1);
+      const y=yesterday.toISOString().slice(0,10),b=before.toISOString().slice(0,10);
+      if(!save.dailyChallenges[y]&&!save.dailyShieldDays[y]&&save.dailyChallenges[b]&&save.streakShields>0){save.dailyShieldDays[y]=true;save.streakShields--;}
+      save.dailyChallenges[todayKey()]=true;save.xp=(Number(save.xp)||0)+dailyBonusXp;
+      const streak=dailyChallengeStreak();if(streak>0&&streak%7===0&&!save.streakShieldMilestones[streak]){save.streakShields=(save.streakShields||0)+1;save.streakShieldMilestones[streak]=true;}
     }
-
-    const totalXpEarned = xpEarned + dailyBonusXp;
+    const totalXpEarned=xpEarned+dailyBonusXp;lastLevelXpEarned=totalXpEarned;
+    if(firstClear)updateDailyQuest("clears");if(firstClear&&accuracy>=0.999)updateDailyQuest("perfect");
+    if(wasDailyChallenge&&currentUser)saveDailyChallengeScore(score,(wi*5)+li+1);
     save.best=Math.max(save.best,score);
 
     persist();
@@ -2113,6 +2163,7 @@ function finish(success) {
   }
 
   dailyChallengeMode = false;
+  window.FocusForgeArcade?.showBonus?.();
   stats();
   renderDailyChallenge();
 
@@ -2121,6 +2172,7 @@ function finish(success) {
     window.focusForgeRoomScore(score, true) === true;
 
   if (multiplayerMatch) {
+    $("bonusRoundStart").hidden = true;
     window.focusForgeRoomWaitingForResults = true;
     window.focusForgeRoomResultsActive = false;
     $("resultIcon").textContent = "⏳";
@@ -2195,13 +2247,12 @@ function continueGame() {
 $("start").onclick=start;
 
 $("startDailyChallenge").onclick = () => {
-  if (save.dailyChallenges?.[todayKey()]) return;
+  if (save.dailyChallenges?.[todayKey()] || save.dailyAttempts?.[todayKey()]) return;
   stop();
   wi = 0;
   li = todayDailyLevelIndex();
-  dailyChallengeMode = true;
-  render();
-  start();
+  dailyChallengeMode=true;save.dailyAttempts[todayKey()]=true;persist();
+  render();start();
 };
 
 $("restart").onclick=()=>{
@@ -2212,6 +2263,12 @@ $("restart").onclick=()=>{
 
 };
 
+document.addEventListener("keydown",event=>{
+  if((event.key==="Enter"||event.code==="Space")&&$("overlay").classList.contains("show")&&!window.focusForgeRoomWaitingForResults){
+    if(event.target?.tagName==="BUTTON"&&event.target.id!=="continue")return;
+    event.preventDefault();if(!$("continue").disabled)$("continue").click();
+  }
+});
 $("continue").onclick=()=>{
   if (window.focusForgeRoomResultsActive) {
     window.focusForgeRoomResultsActive = false;
@@ -2260,12 +2317,9 @@ $("resetProgress").onclick=()=>{
   if(confirm("Reset all unlocked levels and stars on this browser?")) {
 
     save={
-      cleared:{},
-      stars:{},
-      best:0,
-      xp:0,
-      xpLevels:{},
-      dailyChallenges:{}
+      cleared:{},stars:{},best:0,xp:0,xpLevels:{},dailyChallenges:{},
+      dailyAttempts:{},dailyQuestDate:"",dailyQuests:{},streakShields:0,
+      dailyShieldDays:{},streakShieldMilestones:{}
     };
 
     persist();
@@ -2294,6 +2348,14 @@ if (incomingChallenge) {
 
 // New and returning visitors land on the level map unless they opened a valid challenge link.
 
+  window.FocusForgeGame=Object.freeze({
+    getXP:()=>Number(save.xp)||0,
+    getLastLevelXp:()=>Number(lastLevelXpEarned)||0,
+    addXP:amount=>{const n=Math.max(0,Math.floor(Number(amount)||0));if(!n||!lastLevelXpEarned)return;save.xp+=n;lastLevelXpEarned=0;persist();stats();},
+    isActive:()=>active,
+    getDailyQuests:()=>{ensureDailyQuests();return dailyQuestDefinitions.map(def=>({...def,...save.dailyQuests[def.id]}));},
+    getRoundProgress:()=>roundsCompleted
+  });
 })(); // End game
 
 
@@ -2347,6 +2409,14 @@ if (incomingChallenge) {
     room.resultsShown = true;
     room.matchStarted = false;
     $("challengeFriend").hidden = true;
+    $("privateRoomRematch").hidden = room.isPublic;
+    $("privateRoomRematch").textContent = room.isHost ? "↻ Rematch" : "↻ Request rematch";
+    $("privateRoomRematch").onclick = async () => {
+      if (!room.channel || room.isPublic) return;
+      if (room.isHost) await startRoomRound();
+      else { await sendRoomEvent("rematch_request", { userId: currentUser.id, username: currentUsername || "Player" }); $("roomRoundClock").textContent = "Rematch requested — waiting for the host."; }
+    };
+    $("roomReactionControls").hidden = room.isPublic;
     window.focusForgeRoomWaitingForResults = false;
     window.focusForgeRoomResultsActive = true;
     $("resultIcon").textContent = place === 1 ? "🏆" : place === 2 ? "🥈" : place === 3 ? "🥉" : "🎖️";
@@ -2374,10 +2444,23 @@ if (incomingChallenge) {
       const row = document.createElement("div");
       row.className = "room-player";
       const name = document.createElement("span");
-      name.textContent = (index === 0 && (player.score || 0) > 0 ? "🏅 " : "") + player.username;
+      name.textContent = (index === 0 && (player.score || 0) > 0 ? "🏅 " : "") +
+        (player.avatar || "🧠") + " " + (player.displayName || player.username);
+      const round = Math.max(0,Math.min(5,Number(player.round)||0));
+      const detail = document.createElement("span");
+      detail.textContent = "R" + round + "/5";
+      detail.style.cssText = "color:var(--cyan);font-size:.72rem;white-space:nowrap";
+      const progress = document.createElement("div");
+      progress.className = "room-round-track";
+      progress.setAttribute("role","progressbar");
+      progress.setAttribute("aria-label",player.username+" round progress");
+      progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax","5");progress.setAttribute("aria-valuenow",String(round));
+      const fill = document.createElement("span");
+      fill.style.width = (round/5*100)+"%";
+      progress.appendChild(fill);
       const points = document.createElement("b");
       points.textContent = (player.score || 0) + " pts";
-      row.append(name, points);
+      row.append(name, detail, progress, points);
       roster.appendChild(row);
     });
   }
@@ -2441,12 +2524,20 @@ if (incomingChallenge) {
       } else {
         room.players[payload.userId].score = room.scores[payload.userId];
       }
+      room.players[payload.userId].round = Number(payload.round) || 0;
       if (payload.final) {
         room.finishedPlayers[payload.userId] = true;
         $("roomRoundClock").textContent = "A player has finished their round.";
       }
       roomRoster();
       maybeShowMultiplayerResults();
+    } else if (payload.event === "reaction") {
+      $("roomReactionStatus").textContent = (payload.username || "Player") + ": " + payload.reaction;
+    } else if (payload.event === "rematch_request") {
+      if (room.isHost && !room.isPublic) {
+        $("roomRoundClock").textContent = (payload.username || "A player") + " requested a rematch. Starting…";
+        startRoomRound();
+      }
     } else if (payload.event === "round_end") {
       $("roomRoundClock").textContent = "The host ended the round.";
     }
@@ -2482,7 +2573,11 @@ if (incomingChallenge) {
           if (p.user_id) {
             next[p.user_id] = {
               username: p.username || "Player",
-              score: room.scores[p.user_id] || 0
+              displayName: p.display_name || p.username || "Player",
+              avatar: p.avatar || "🧠",
+              badge: p.badge || "",
+              score: room.scores[p.user_id] || 0,
+              round: Number(p.round) || 0
             };
           }
         });
@@ -2497,9 +2592,14 @@ if (incomingChallenge) {
 
     channel.subscribe(async status => {
       if (status === "SUBSCRIBED") {
+        await window.FocusForgeProfiles?.load?.();
         await channel.track({
           user_id: currentUser.id,
           username: currentUsername || "Player",
+          display_name: window.FocusForgeProfiles?.getProfile?.().display_name || currentUsername || "Player",
+          avatar: window.FocusForgeProfiles?.getProfile?.().avatar || "🧠",
+          badge: window.FocusForgeProfiles?.getProfile?.().badge || "ROOKIE",
+          round: 0,
           joined_at: new Date().toISOString()
         });
         updateRoomUI();
@@ -2720,7 +2820,10 @@ if (incomingChallenge) {
     if (!room.channel || !room.isHost) return;
     const startAt = Date.now() + 3000;
     room.scores = {};
-    Object.values(room.players).forEach(player => player.score = 0);
+    Object.values(room.players).forEach(player => { player.score = 0; player.round = 0; });
+    $("roomReactionControls").hidden = true;
+    $("roomReactionStatus").textContent = "";
+    $("privateRoomRematch").hidden = true;
     roomRoster();
     await sendRoomEvent("round_start", { startAt, worldIndex: 0, levelIndex: 0, durationSeconds: 35 });
   }
@@ -2730,20 +2833,36 @@ if (incomingChallenge) {
     const value = Number(score) || 0;
     room.scores[currentUser.id] = value;
     if (!room.players[currentUser.id]) {
-      room.players[currentUser.id] = { username: currentUsername || "Player", score: value };
+      room.players[currentUser.id] = {
+        username:currentUsername||"Player",
+        displayName:window.FocusForgeProfiles?.getProfile?.().display_name||currentUsername||"Player",
+        avatar:window.FocusForgeProfiles?.getProfile?.().avatar||"🧠",score:value
+      };
     } else {
       room.players[currentUser.id].score = value;
+      room.players[currentUser.id].displayName = window.FocusForgeProfiles?.getProfile?.().display_name || currentUsername || "Player";
+      room.players[currentUser.id].avatar = window.FocusForgeProfiles?.getProfile?.().avatar || "🧠";
     }
     if (final) room.finishedPlayers[currentUser.id] = true;
+    if (room.players[currentUser.id]) room.players[currentUser.id].round = Number(window.FocusForgeGame?.getRoundProgress?.()) || 0;
     roomRoster();
     sendRoomEvent("score_update", {
       userId: currentUser.id,
       score: value,
+      round: Number(window.FocusForgeGame?.getRoundProgress?.()) || 0,
       final: !!final
     }).then(() => maybeShowMultiplayerResults());
     return true;
   };
 
+  $("roomReactionControls").querySelectorAll("[data-reaction]").forEach(button => {
+    button.addEventListener("click", async () => {
+      if (!room.channel || room.isPublic || !room.resultsShown) return;
+      const reaction = button.dataset.reaction;
+      $("roomReactionStatus").textContent = "You: " + reaction;
+      await sendRoomEvent("reaction", { userId: currentUser.id, username: currentUsername || "Player", reaction });
+    });
+  });
   $("joinPublicRoomBtn").addEventListener("click", joinPublicRoom);
   $("createRoomBtn").addEventListener("click", createRoom);
   $("joinRoomBtn").addEventListener("click", joinRoom);

@@ -66,6 +66,8 @@
       <button class="btn secondary" id="showAuth">Sign in / Create account</button>
       <button class="btn primary" id="showMultiplayer" hidden>👥 Play Multiplayer</button>
       <button class="btn secondary" id="viewLeaderboard">🏆 Leaderboard</button>
+      <button class="btn secondary" id="editProfileBtn" type="button">👤 Customize Profile</button>
+      <span class="profile-header-chip" id="profileHeaderChip">🧠 Player</span>
       <button class="btn secondary" id="logoutBtn" hidden>Log out</button>
     </div>
   </div>
@@ -166,6 +168,13 @@
     <p class="room-meta">Room code: <span class="room-code" id="activeRoomCode">------</span></p>
     <p class="room-meta" id="roomHostLabel"></p>
     <div class="room-roster" id="roomRoster"></div>
+    <div class="room-reaction-controls" id="roomReactionControls" hidden>
+      <span class="muted">Quick reactions</span>
+      <button class="btn secondary room-reaction" data-reaction="👏 GG" type="button">👏 GG</button>
+      <button class="btn secondary room-reaction" data-reaction="🔥 Nice!" type="button">🔥 Nice!</button>
+      <button class="btn secondary room-reaction" data-reaction="🎯 Close!" type="button">🎯 Close!</button>
+      <p id="roomReactionStatus" class="room-meta" aria-live="polite"></p>
+    </div>
     <div class="room-controls">
       <button class="btn primary" id="startRoomRoundBtn" type="button" hidden>▶ Start timed round</button>
       <button class="btn secondary" id="leaveRoomBtn" type="button">Leave room</button>
@@ -198,6 +207,8 @@
     <p class="accessibility-note">Voice playback uses speech voices available on your device. Sound can be turned off at any time.</p>
   </section>
 
+  <section class="daily-quests tip" aria-labelledby="dailyQuestsHeading"><div class="eyebrow">🎯 DAILY MICRO-QUESTS</div><h2 id="dailyQuestsHeading">Quick objectives</h2><div id="dailyQuestList" class="daily-quest-list"><p>Loading today\'s objectives…</p></div></section>
+
   <section class="daily-challenge tip" aria-labelledby="dailyChallengeHeading">
     <div class="daily-challenge-copy">
       <div class="eyebrow">🌟 THE DAILY DROP</div>
@@ -207,9 +218,10 @@
         <span id="dailyChallengeReward">🎁 Reward: 250 bonus XP</span>
         <span id="dailyChallengeStreak">🔥 Streak: 0 days</span>
       </div>
-      <p class="daily-reset-note">New challenge every day at 00:00 UTC. Guests can play too.</p>
+      <p class="daily-reset-note">New seeded challenge every day at 00:00 UTC. Guests can play too. Earn a streak shield every 7 completed days to protect one missed day.</p>
     </div>
     <button class="btn primary" id="startDailyChallenge" type="button">▶ Play today's challenge</button>
+    <button class="btn secondary" id="dailyLeaderboardBtn" type="button">🏆 Daily leaderboard</button>
   </section>
 
 <div class="layout">
@@ -240,6 +252,8 @@
   </div>
 
   <div class="level-timer" id="levelTimer" aria-live="polite">⏱ Time remaining: --</div>
+  <div class="combo-hud" id="comboHud" aria-live="polite" hidden><strong id="comboMultiplier">1×</strong><span id="comboLabel">Build a streak</span></div>
+  <div class="ghost-hud" id="ghostHud" hidden><button class="btn secondary ghost-toggle" id="ghostToggle" type="button" aria-pressed="true">👻 Ghost: On</button><div class="ghost-labels"><span>YOU</span><span>PERSONAL BEST</span></div><div class="ghost-track"><span id="ghostCurrentBar"></span><span id="ghostBestBar"></span></div></div>
 
   <div class="rule">
     <div>
@@ -379,6 +393,19 @@
 
 </main>
 
+<div class="overlay profile-overlay" id="profileOverlay" aria-hidden="true">
+  <section class="modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <div class="profile-modal-heading"><div><div class="eyebrow">PLAYER IDENTITY</div><h2 id="profileTitle">Customize your profile</h2></div><button class="auth-close" id="closeProfileBtn" type="button" aria-label="Close profile editor">×</button></div>
+    <div class="profile-preview" id="profilePreview"><span class="profile-avatar-preview" id="profileAvatarPreview">🧠</span><div><strong id="profileNamePreview">Player</strong><small id="profileBadgePreview">ROOKIE</small></div></div>
+    <label for="profileDisplayName">Display name</label><input id="profileDisplayName" maxlength="20" minlength="3" autocomplete="nickname" placeholder="Your public display name">
+    <label>Choose an avatar</label><div class="profile-avatar-choices" id="profileAvatarChoices"></div>
+    <label for="profileTheme">Profile theme</label><select id="profileTheme" class="profile-select"></select>
+    <label for="profileBadge">Profile badge</label><select id="profileBadge" class="profile-select"></select>
+    <p class="profile-unlock-note">Rank-up reward cache: earn guaranteed profile themes and badges at Bronze 300 · Silver 750 · Gold 1,300 · Platinum 2,000 · Diamond 2,600 XP.</p>
+    <div class="actions"><button class="btn primary" id="saveProfileBtn" type="button">Save profile</button><button class="btn secondary" id="closeProfileBtn2" type="button">Close</button></div>
+    <p class="profile-status" id="profileStatus" role="status"></p>
+  </section>
+</div>
 <!-- LEVEL RESULTS WINDOW -->
 <div class="overlay" id="overlay">
   <div class="modal">
@@ -388,6 +415,8 @@
 
     <div class="actions">
       <button class="btn secondary" id="challengeFriend" type="button" hidden>Challenge a Friend</button>
+      <button class="btn secondary" id="bonusRoundStart" type="button" hidden>⚡ Try 5-second bonus wave</button>
+      <button class="btn secondary" id="privateRoomRematch" type="button" hidden>↻ Rematch</button>
       <button class="btn primary" id="continue">Next level</button>
       <button class="btn secondary" id="close">Close</button>
     </div>
@@ -424,6 +453,8 @@
 
 <script src="/puzzle-engine.js"></script>
 <script src="/game.js"></script>
+<script src="/focusforge-arcade.js"></script>
+<script src="/focusforge-profiles.js"></script>
 <script src="/focusforger-accessibility.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 
