@@ -1743,8 +1743,11 @@ function puzzle() {
 
   const level = worlds[wi].levels[li];
   currentPuzzleType = typeof level[7] === "string" ? level[7] : "classic";
+  // Daily Challenge uses exactly five correct targets in every round.
+  // Keep the campaign's original per-level target counts unchanged.
+  const puzzleTargetCount = dailyChallengeMode ? 5 : level[4];
   currentPuzzleModel = puzzleEngine.generate(currentPuzzleType, {
-    colors, shapes, boardSize: level[3], targetCount: level[4]
+    colors, shapes, boardSize: level[3], targetCount: puzzleTargetCount
   }, dailyChallengeMode ? dailyRandom : Math.random);
 
   tiles = currentPuzzleModel.tiles || [];
