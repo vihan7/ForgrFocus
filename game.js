@@ -795,8 +795,24 @@ supabaseClient.auth.onAuthStateChange((_event, session) => {
 ========================================= */
 
 async function saveDailyChallengeScore(score,levelNumber){
- if(!currentUser)return;
- supabaseClient.from("daily_challenge_entries").upsert({user_id:currentUser.id,username:currentUsername||"Player",challenge_date:new Date().toISOString().slice(0,10),score:Math.max(0,Math.floor(Number(score)||0)),level_number:levelNumber},{onConflict:"user_id,challenge_date"}).then(({error})=>{if(error)console.error("Daily leaderboard save failed. Run PR #57 SQL setup:",error);});
+ if(!currentUser)return {error:new Error("Sign in to submit a daily leaderboard score.")};
+ try {
+  const {error}=await supabaseClient.from("daily_challenge_entries").upsert({
+   user_id:currentUser.id,
+   username:currentUsername||"Player",
+   challenge_date:new Date().toISOString().slice(0,10),
+   score:Math.max(0,Math.floor(Number(score)||0)),
+   level_number:levelNumber
+  },{onConflict:"user_id,challenge_date"});
+  if(error) {
+   console.error("Daily leaderboard save failed:",error);
+   return {error};
+  }
+  return {error:null};
+ } catch(error) {
+  console.error("Daily leaderboard save failed:",error);
+  return {error};
+ }
 }
 async function saveLeaderboardScore(score, levelNumber) {
 
@@ -2089,7 +2105,6 @@ function finish(success) {
     }
     const totalXpEarned=xpEarned+dailyBonusXp;lastLevelXpEarned=totalXpEarned;
     if(firstClear)updateDailyQuest("clears");if(firstClear&&accuracy>=0.999)updateDailyQuest("perfect");
-    if(wasDailyChallenge&&currentUser)saveDailyChallengeScore(score,(wi*5)+li+1);
     save.best=Math.max(save.best,score);
 
     persist();
@@ -2157,6 +2172,22 @@ function finish(success) {
       `You earned ${stars} star(s), scored ${score}, and had ${Math.round(accuracy*100)}% accuracy. ${dailyBonusXp ? "Daily challenge bonus: +250 XP! " : ""}${totalXpEarned ? "You earned " + totalXpEarned + " XP!" : "This level was already cleared, so no bonus XP this time."} Your total is ${save.xp} XP.` +
       accountNudge +
       challengeResult;
+
+    // Save after the completion panel is populated so any database error is visible.
+    if(wasDailyChallenge) {
+      const resultText=$("resultText");
+      if(!currentUser) {
+        resultText.textContent += " Sign in to submit a score to the daily leaderboard.";
+      } else {
+        resultText.textContent += " Saving your daily leaderboard score…";
+        saveDailyChallengeScore(score,(wi*5)+li+1).then(({error})=>{
+          resultText.textContent=resultText.textContent.replace(" Saving your daily leaderboard score…","");
+          resultText.textContent += error
+            ? " Your score could not be saved to the daily leaderboard: "+error.message+" (Check the daily leaderboard SQL setup and Supabase permissions.)"
+            : " Your score was submitted to today's daily leaderboard!";
+        });
+      }
+    }
 
     $("continue").textContent =
       !currentUser && wi === 0 && li === 4
