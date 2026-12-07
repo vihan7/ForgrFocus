@@ -1282,7 +1282,7 @@ function spawnFlyingPickup() {
   }
 
   const scale = 0.82 + Math.random() * 0.36;
-  const duration = 1150 + Math.random() * 650;
+  const duration = 2300 + Math.random() * 1300;
   const startTransform = `translate3d(${from[0]}px,${from[1]}px,0) scale(${scale})`;
   const endTransform = `translate3d(${to[0]}px,${to[1]}px,0) scale(${scale})`;
 
@@ -1752,11 +1752,28 @@ function puzzle() {
 
   const presentation = puzzleEngine.getPresentation(currentPuzzleType, currentPuzzleModel);
   $("ruleText").textContent = presentation.instruction;
-  $("symbol").textContent = presentation.symbol;
-  $("symbol").style.color = presentation.color;
-  $("symbol").style.transform = presentation.rotation
-    ? "rotate(" + presentation.rotation + "deg)"
-    : "none";
+  const missionSymbol = $("symbol");
+  missionSymbol.replaceChildren();
+  missionSymbol.style.color = presentation.color || "var(--gold)";
+  missionSymbol.style.transform = "none";
+  const missionSymbols = Array.isArray(presentation.symbols) && presentation.symbols.length
+    ? presentation.symbols
+    : [{ glyph: presentation.symbol || "✦", color: presentation.color || "var(--gold)", rotation: presentation.rotation }];
+  missionSymbols.forEach((item) => {
+    const glyph = document.createElement("span");
+    glyph.className = "mission-rule-shape";
+    glyph.textContent = item.glyph;
+    glyph.style.color = item.color || presentation.color || "var(--gold)";
+    if (Number.isFinite(item.rotation)) glyph.style.transform = "rotate(" + item.rotation + "deg)";
+    missionSymbol.appendChild(glyph);
+  });
+  if (presentation.warning) {
+    const warning = document.createElement("span");
+    warning.className = "mission-rule-warning";
+    warning.textContent = "!";
+    warning.setAttribute("aria-label", "Avoid marked decoys");
+    missionSymbol.appendChild(warning);
+  }
 
   const renderResult = puzzleEngine.render(currentPuzzleType, {
     grid: $("grid"),

@@ -198,6 +198,7 @@ p {color:var(--muted);line-height:1.55;margin:0}
 .symbol {
   font-size:1.7rem;
   width:max-content;
+  max-width:min(42vw,220px);
   min-width:48px;
   min-height:48px;
   height:auto;
@@ -205,12 +206,22 @@ p {color:var(--muted);line-height:1.55;margin:0}
   display:flex;
   align-items:center;
   justify-content:center;
-  flex:0 0 auto;
-  white-space:nowrap;
+  flex:0 1 auto;
+  flex-wrap:wrap;
+  gap:7px;
+  white-space:normal;
   line-height:1.2;
   text-align:center;
   background:#1a2745;
   border-radius:18px;
+}
+.mission-rule-shape {display:inline-block;line-height:1.15;flex:0 0 auto}
+.mission-rule-warning {display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#d94665;color:#fff;font-size:.9rem;font-weight:950;flex:0 0 auto}
+.rule {gap:12px}
+.rule > div:first-child {min-width:0;flex:1 1 auto}
+.rule b {overflow-wrap:anywhere}
+@media(max-width:420px) {
+  .symbol {max-width:34vw;min-width:42px;padding:5px 7px;gap:5px}
 }
 
 .grid {
