@@ -197,10 +197,18 @@ p {color:var(--muted);line-height:1.55;margin:0}
 
 .symbol {
   font-size:1.7rem;
-  width:48px;
-  height:48px;
-  display:grid;
-  place-items:center;
+  width:max-content;
+  min-width:48px;
+  min-height:48px;
+  height:auto;
+  padding:6px 10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 auto;
+  white-space:nowrap;
+  line-height:1.2;
+  text-align:center;
   background:#1a2745;
   border-radius:18px;
 }
