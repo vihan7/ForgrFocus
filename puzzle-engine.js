@@ -175,7 +175,8 @@
     return {
       instruction: "Find every " + model.target.color.name + " " + model.target.shape.name,
       symbol: model.target.shape.glyph,
-      color: model.target.color.hex
+      color: model.target.color.hex,
+      symbols: [{ glyph: model.target.shape.glyph, color: model.target.color.hex }]
     };
   }
 
@@ -227,7 +228,8 @@
           " rotated " + model.target.rotation + "° clockwise",
         symbol: model.target.shape.glyph,
         color: model.target.color.hex,
-        rotation: model.target.rotation
+        rotation: model.target.rotation,
+        symbols: [{ glyph: model.target.shape.glyph, color: model.target.color.hex, rotation: model.target.rotation }]
       };
     },
     getTargetIndices(model) {
@@ -282,7 +284,11 @@
         instruction: "Find " + first.color.name + " " + first.shape.name + " AND " +
           second.color.name + " " + second.shape.name,
         symbol: first.shape.glyph + " + " + second.shape.glyph,
-        color: "#75cfff"
+        color: "#75cfff",
+        symbols: [
+          { glyph: first.shape.glyph, color: first.color.hex },
+          { glyph: second.shape.glyph, color: second.color.hex }
+        ]
       };
     },
     getTargetIndices(model) {
@@ -321,7 +327,9 @@
         instruction: "Find every " + model.target.color.name + " " + model.target.shape.name +
           ". Avoid decoys marked !",
         symbol: model.target.shape.glyph + "  !",
-        color: model.target.color.hex
+        color: model.target.color.hex,
+        symbols: [{ glyph: model.target.shape.glyph, color: model.target.color.hex }],
+        warning: true
       };
     },
     getTargetIndices(model) {
