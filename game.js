@@ -154,6 +154,8 @@ function updateAccountUI() {
     $("showMultiplayer").hidden = false;
     $("logoutBtn").hidden = false;
     $("viewLeaderboard").hidden = false;
+    $("editProfileBtn").hidden = false;
+    $("profileHeaderChip").hidden = false;
     authPanel.classList.remove("show");
 
     hideAuth();
@@ -170,6 +172,8 @@ function updateAccountUI() {
     $("multiplayerPanel").classList.remove("show");
     $("logoutBtn").hidden = true;
     $("viewLeaderboard").hidden = false;
+    $("editProfileBtn").hidden = true;
+    $("profileHeaderChip").hidden = true;
 
     // Restore the complete signed-out auth options. Google username setup
     // can hide the Lazar button while a Google account is being completed.
