@@ -71,22 +71,34 @@
    overlay.innerHTML='<section class="modal" style="width:min(550px,100%)"><div class="big">🌟</div><h2>Daily Challenge Leaderboard</h2><p id="dailyLeaderboardDate"></p><div id="dailyLeaderboardRows" style="max-height:360px;overflow:auto;text-align:left">Loading…</div><div class="actions"><button class="btn secondary" id="closeDailyLeaderboard">Close</button></div></section>';
    document.body.appendChild(overlay);$("closeDailyLeaderboard").onclick=()=>overlay.classList.remove("show");
   }
-  $("dailyLeaderboardDate").textContent="UTC date: "+new Date().toISOString().slice(0,10);
-  $("dailyLeaderboardRows").textContent="Loading today’s scores…";overlay.classList.add("show");
-  window.supabaseClient.from("daily_challenge_entries").select("user_id,username,score,level_number").eq("challenge_date",new Date().toISOString().slice(0,10)).order("score",{ascending:false}).limit(25)
-   .then(async({data,error})=>{
-    const host=$("dailyLeaderboardRows");host.replaceChildren();
-    if(error){host.textContent="Daily leaderboard is not configured yet. Run supabase/focusforge_pr57_setup.sql.";return;}
+  const host=$("dailyLeaderboardRows");
+  const date=new Date().toISOString().slice(0,10);
+  $("dailyLeaderboardDate").textContent="UTC date: "+date;
+  host.textContent="Loading today’s scores…";overlay.classList.add("show");
+  (async()=>{
+   try{
+    const client=window.FocusForgeSupabase;
+    if(!client)throw new Error("Supabase client is not initialized. Please refresh and try again.");
+    const {data,error}=await client.from("daily_challenge_entries")
+     .select("user_id,username,score,level_number")
+     .eq("challenge_date",date).order("score",{ascending:false}).limit(25);
+    if(error)throw error;
+    host.replaceChildren();
     if(!data?.length){host.textContent="No scores yet today. Be the first to complete the daily challenge!";return;}
     const ids=data.map(x=>x.user_id);
-    const profiles=await window.supabaseClient.from("profile_customizations").select("user_id,display_name,avatar,badge").in("user_id",ids);
-    const map=new Map((profiles.data||[]).map(x=>[x.user_id,x]));
+    const {data:profiles,error:profileError}=await client.from("profile_customizations")
+     .select("user_id,display_name,avatar,badge").in("user_id",ids);
+    const map=new Map((profileError?[]:(profiles||[])).map(x=>[x.user_id,x]));
     data.forEach((entry,i)=>{
      const p=map.get(entry.user_id)||{},row=document.createElement("div");row.className="room-player";
      const name=document.createElement("span");name.textContent=(i+1)+". "+(p.avatar||"🧠")+" "+(p.display_name||entry.username||"Player")+(p.badge?" · "+p.badge:"");
      const score=document.createElement("b");score.textContent=Number(entry.score).toLocaleString()+" pts";row.append(name,score);host.appendChild(row);
     });
-   });
+   }catch(error){
+    console.error("Daily leaderboard load failed:",error);
+    host.textContent="Couldn’t load today’s leaderboard. "+(error?.message||"Please refresh and try again.");
+   }
+  })();
  }
  function closeBonus(message){
   clearInterval(bonusTimer);bonusTimer=null;
