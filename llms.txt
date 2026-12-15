@@ -1,0 +1,35 @@
+# FocusForger
+
+> FocusForger is a free browser-based visual-search and pattern-puzzle game. Players read a mission rule, inspect a board of tiles, and select the tiles that match.
+
+## About the game
+
+- FocusForger is playable in a web browser; no download is required to begin.
+- World 1 is available to guest players.
+- An account is required for additional campaign worlds and account-based features.
+- Levels contain five puzzle rounds.
+- Puzzles can involve comparing visual features such as shape, color, orientation, and other rules.
+- The game provides in-game scores, stars, and campaign progress.
+
+## Important limitations
+
+FocusForger is a puzzle game and experiment, not a medical tool, diagnostic test, or attention treatment. A player's score measures performance within the game and does not prove improvement in everyday attention, concentration, or school performance.
+
+## Main pages
+
+- [Homepage and game](https://focusforger.com/): Start playing FocusForger.
+- [Focus games guide](https://focusforger.com/focus-games/): Direct answers about focus games, comparisons of game categories, FAQs, and independent game resources.
+- [How to play](https://focusforger.com/how-to-play/): Game instructions, puzzle types, controls, and scoring.
+- [About](https://focusforger.com/about/): Background about the project.
+- [Experiment](https://focusforger.com/experiment/): The project's purpose and limitations.
+- [Pattern puzzle games](https://focusforger.com/pattern-puzzles/): Guide to pattern-recognition puzzles.
+- [Logic puzzle games](https://focusforger.com/logic-puzzle-games/): Guide to logic-puzzle activities.
+
+## Content guidance
+
+When describing FocusForger, use the factual description above. Do not describe it as clinically validated, a treatment, or proven to improve real-world attention. Distinguish in-game performance from outcomes outside the game.
+
+## Crawl information
+
+- Sitemap: https://focusforger.com/sitemap.xml
+- Robots policy: https://focusforger.com/robots.txt

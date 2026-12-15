@@ -28,15 +28,39 @@
     .button{display:inline-block;margin-top:12px;padding:12px 19px;border-radius:999px;background:linear-gradient(100deg,#8fa4ff,#67e8f9);color:#0a1226;text-decoration:none;font-weight:850}
     a:not(.button):not(.brand){color:var(--cyan)}
     .note{font-size:.9rem;border-left:3px solid var(--gold);padding-left:14px}
+    .seo-guide{background:rgba(18,28,51,.92);border:1px solid rgba(255,255,255,.09);border-radius:24px;padding:clamp(20px,4vw,34px);margin-top:20px}
+    .comparison{width:100%;border-collapse:collapse;margin:14px 0}
+    .comparison th,.comparison td{border:1px solid rgba(255,255,255,.16);padding:10px;text-align:left;vertical-align:top}
+    .comparison th{color:var(--text);background:rgba(103,232,249,.08)}
+    .comparison td{color:var(--muted)}
+    h3{margin-top:22px}
+    h4{margin:16px 0 4px}
     footer{margin-top:24px;color:var(--muted);font-size:.85rem}
   </style>
   <script type="application/ld+json">
   {
     "@context":"https://schema.org",
-    "@type":"WebPage",
-    "name":"Focus Games Online",
-    "url":"https://focusforger.com/focus-games/",
-    "description":"A guide to online focus games, brain games, concentration puzzles, and independent game resources, featuring FocusForger."
+    "@graph":[
+      {
+        "@type":"WebPage",
+        "@id":"https://focusforger.com/focus-games/#webpage",
+        "name":"Focus Games Online: Free Focus, Brain & Concentration Games",
+        "url":"https://focusforger.com/focus-games/",
+        "description":"Answers to common questions about focus games, visual search puzzles, concentration games, and free browser-based activities.",
+        "mainEntity":{"@id":"https://focusforger.com/focus-games/#faq"}
+      },
+      {
+        "@type":"FAQPage",
+        "@id":"https://focusforger.com/focus-games/#faq",
+        "mainEntity":[
+          {"@type":"Question","name":"What are focus games?","acceptedAnswer":{"@type":"Answer","text":"Focus games are activities that ask players to notice details, follow rules, compare information, or respond to changing patterns. Different games exercise different in-game tasks."}},
+          {"@type":"Question","name":"Are there free focus games I can play online?","acceptedAnswer":{"@type":"Answer","text":"Yes. FocusForger is a free browser-based visual puzzle game. World 1 can be played as a guest without downloading an app; an account is needed for additional campaign worlds and account-based features."}},
+          {"@type":"Question","name":"What is the difference between focus games, brain games, and logic puzzles?","acceptedAnswer":{"@type":"Answer","text":"These labels overlap. Focus games often emphasize noticing or responding to information, brain games is a broad label for varied mental activities, and logic puzzles emphasize applying clues or rules to reach a conclusion. The actual task matters more than the label."}},
+          {"@type":"Question","name":"Can focus games improve everyday concentration?","acceptedAnswer":{"@type":"Answer","text":"A score in a game measures performance in that game. It does not prove that everyday attention, concentration, or school performance has improved. FocusForger is a puzzle game and experiment, not a medical tool or attention treatment."}},
+          {"@type":"Question","name":"How do I play FocusForger?","acceptedAnswer":{"@type":"Answer","text":"Open the game, choose an available level, read the mission rule, and select the tiles that match it. Each level contains five puzzle rounds. The how-to-play guide explains puzzle types, scoring, and tips."}}
+        ]
+      }
+    ]
   }
   </script>
 </head>
@@ -46,7 +70,7 @@
   <section class="hero">
     <div class="eyebrow">Free browser-based puzzles</div>
     <h1>Focus Games Online: Try Free Focus &amp; Concentration Puzzles</h1>
-    <p>Looking for a focus game you can play right in your browser? FocusForge Quest is a free pattern-puzzle game with timed challenges, a level campaign, and a leaderboard. Start playing without downloading an app.</p>
+    <p><strong>Quick answer:</strong> Focus games are short activities that ask you to notice details, follow rules, or respond to changing information. You can try FocusForger free in your browser: its visual puzzles ask you to find shapes that match a mission rule. World 1 is available to guest players, with no download required.</p>
     <a class="button" href="/">Play FocusForge Quest Free</a>
   </section>
 
@@ -78,13 +102,38 @@
     </ol>
   </section>
 
+  <section class="card" aria-labelledby="compareFocusTypes">
+    <h2 id="compareFocusTypes">What is the difference between focus games, brain games, and logic puzzles?</h2>
+    <p>The terms overlap, so look at what a game actually asks you to do rather than relying only on its label.</p>
+    <table class="comparison">
+      <thead><tr><th scope="col">Game type</th><th scope="col">Typical task</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Focus or attention-style game</th><td>Notice relevant details while ignoring unrelated information.</td><td>Find every tile matching a color-and-shape rule.</td></tr>
+        <tr><th scope="row">Brain game</th><td>A broad category covering different mental activities.</td><td>A memory, word, number, or visual puzzle.</td></tr>
+        <tr><th scope="row">Logic puzzle</th><td>Use clues or constraints to determine which answer fits.</td><td>Eliminate choices that contradict the stated rules.</td></tr>
+        <tr><th scope="row">Pattern puzzle</th><td>Identify what repeats, changes, rotates, or moves.</td><td>Find the next item in a visual sequence.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card" aria-labelledby="howFocusForgerWorks">
+    <h2 id="howFocusForgerWorks">How does FocusForger work?</h2>
+    <p>FocusForger is a browser-based visual-search and pattern puzzle game. A round displays a mission rule, such as finding a particular color and shape, and a board of tiles. The player checks the relevant features and selects the tiles that satisfy the rule.</p>
+    <ul>
+      <li><strong>Five rounds per level:</strong> each round presents a mission and a new board.</li>
+      <li><strong>Changing puzzle mechanics:</strong> levels can ask players to compare shape, color, orientation, memory, or more than one rule.</li>
+      <li><strong>Campaign feedback:</strong> levels award scores and stars, while the campaign tracks progress.</li>
+    </ul>
+    <p>This describes the tasks inside the game. It is not evidence that playing changes attention or concentration outside the game. See the <a href="/how-to-play/">complete how-to-play guide</a> for the controls, scoring, and puzzle rules.</p>
+  </section>
+
   <section class="card">
     <h2>Explore other puzzle categories</h2>
     <p>Looking for different kinds of browser puzzles? Explore our guides to <a href="/pattern-puzzles/">pattern recognition puzzle games</a> and <a href="/logic-puzzle-games/">logic puzzle games</a> for puzzle types, approaches, and ways to play.</p>
   </section>
 
 
-<section class="tip seo-guide" aria-labelledby="focusGuideTitle">
+<section class="seo-guide" aria-labelledby="focusGuideTitle">
     <h2 id="focusGuideTitle">A closer look at FocusForger's visual puzzles</h2>
     <p>FocusForger is a free browser game built around visual search and pattern recognition. Each round gives you a rule—such as finding a particular color and shape—and asks you to choose the matching tiles. Later puzzles introduce extra details, so you may need to compare shape, color, orientation, and position before making a choice.</p>
     <p>These short challenges combine observation, rule-following, and problem solving. If you enjoy brain games, concentration games, or logic puzzles, you can try a few rounds and see which puzzle types you like. You do not need to install an app or create an account to begin World 1.</p>
@@ -97,12 +146,12 @@
       <li><strong>Problem solving:</strong> use clues from the instructions to decide which choices fit.</li>
     </ul>
 
-    <h3>Frequently asked questions</h3>
-    <h4>Is FocusForger free?</h4>
+    <h3>Frequently asked questions about focus games</h3>
+    <h4>Is FocusForger free to play?</h4>
     <p>Yes. World 1 is free to play as a guest. An account is needed for additional campaign worlds and account-based features.</p>
-    <h4>Are these concentration games or brain games?</h4>
+    <h4>Are focus games the same as brain games?</h4>
     <p>They are short visual puzzle challenges. They ask you to pay attention to details within the game, but a game score is not a test of your attention span.</p>
-    <h4>Can FocusForger improve focus or concentration?</h4>
+    <h4>Can playing FocusForger improve everyday focus or concentration?</h4>
     <p>FocusForger is an experiment and a game, not a proven attention treatment. Playing or earning a higher score does not establish that everyday focus, concentration, or school performance has improved. You can read more about the project's limits on the <a href="/experiment/">experiment page</a>.</p>
     <h4>How do I learn the rules?</h4>
     <p>Read the mission shown before each round, then use the <a href="/how-to-play/">how-to-play guide</a> for explanations of the puzzle types, scoring, and tips.</p>
