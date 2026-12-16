@@ -56,6 +56,8 @@
   function addProgress(data,id,amount=1){const def=dailyDefs.find(q=>q.id===id);if(!def||data.dailyClaimed[id])return;data.dailyProgress[id]=Math.min(def.target,(Number(data.dailyProgress[id])||0)+amount);}
   function unlockGear(data,id){if(!data.unlockedItems.includes(id))data.unlockedItems.push(id);}
   function render() {
+    const hub=$("rpgHub");
+    if(hub)hub.hidden=!window.FocusForgeAccount?.user;
     const data=ensureDaily(read()), state=campaign(), xp=Number(state.xp)||0, level=levelForXp(xp);
     const progress=xp%250, equipped=data.equipped||{};
     const companion=gear.find(item=>item.id===equipped.companion)||gear[0];
@@ -152,6 +154,7 @@
     if(detail.boss)status("Guardian defeated! Visit Quests to claim your story chapter reward.");else if(data.skills.companion)status("Your companion celebrates your progress!");
   });
   window.addEventListener("focusforge:quests-updated",render);
+  window.addEventListener("focusforge:account-changed",render);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)render();});
   render();
 })();
