@@ -200,6 +200,7 @@ function updateAccountUI() {
   $("playerStatsPanel").hidden = false;
   $("xpStatsPanel").hidden = false;
   if(currentUser)window.dispatchEvent(new Event("focusforge:account-ready"));
+  window.dispatchEvent(new Event("focusforge:account-changed"));
 
   // Refresh the progress label immediately when auth state changes. This
   // prevents the initial guest-state label from remaining after login.
