@@ -37,6 +37,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <link rel="stylesheet" href="/focusforge.css">
+<link rel="stylesheet" href="/focusforge-rpg.css">
+
 
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-D88RMMZVKH"></script>
@@ -208,6 +210,43 @@
   </section>
 
   <section class="daily-quests tip" aria-labelledby="dailyQuestsHeading"><div class="eyebrow">🎯 DAILY MICRO-QUESTS</div><h2 id="dailyQuestsHeading">Quick objectives</h2><div id="dailyQuestList" class="daily-quest-list"><p>Loading today\'s objectives…</p></div></section>
+
+
+  <section class="rpg-hub tip" id="rpgHub" aria-labelledby="rpgHeading">
+    <div class="rpg-heading-row">
+      <div><div class="eyebrow">⚔️ ADVENTURER'S GUILD</div><h2 id="rpgHeading">Your Adventure</h2><p class="rpg-subtitle">Grow your hero as you clear the FocusForger campaign.</p></div>
+      <div class="rpg-hero-avatar" id="rpgHeroAvatar">🧭</div>
+    </div>
+    <div class="rpg-character">
+      <div><span class="rpg-kicker">ADVENTURER</span><strong id="rpgCharacterTitle">Rookie Explorer</strong><small id="rpgCharacterLevel">Level 1 · 0 / 250 XP</small></div>
+      <div class="rpg-xp-track"><span id="rpgCharacterXp"></span></div>
+    </div>
+    <div class="rpg-tabs" role="tablist" aria-label="Adventure sections">
+      <button class="rpg-tab active" type="button" data-rpg-tab="map" role="tab" aria-selected="true">🗺️ World map</button>
+      <button class="rpg-tab" type="button" data-rpg-tab="quests" role="tab" aria-selected="false">📜 Quests</button>
+      <button class="rpg-tab" type="button" data-rpg-tab="skills" role="tab" aria-selected="false">🌟 Skills</button>
+      <button class="rpg-tab" type="button" data-rpg-tab="gear" role="tab" aria-selected="false">🎒 Gear</button>
+    </div>
+    <div class="rpg-view" id="rpgMapView" data-rpg-view="map">
+      <div class="rpg-world-grid" id="rpgWorldGrid"></div>
+      <div class="rpg-npc-card" id="rpgNpcCard"><span class="rpg-npc-avatar">🧙</span><div><strong id="rpgNpcName">Elder Orin</strong><p id="rpgNpcDialogue">Welcome, explorer. Every cleared level reveals more of the map.</p></div></div>
+      <div class="rpg-boss-panel"><div><span class="rpg-kicker">WORLD GUARDIAN</span><strong id="rpgBossName">The Training Grounds Trial</strong><p id="rpgBossDescription">Complete the world's final level to challenge its guardian.</p></div><button class="btn primary" id="rpgBossButton" type="button">⚔️ Enter boss trial</button></div>
+      <p class="rpg-note" id="rpgMapNote">World guardians use the campaign's existing final-level challenges. Your campaign progress determines which trials are available.</p>
+    </div>
+    <div class="rpg-view" id="rpgQuestsView" data-rpg-view="quests" hidden>
+      <div class="rpg-subsection"><h3>🌞 Daily quests</h3><p>Complete today's objectives for bonus XP.</p><div id="rpgDailyQuests" class="rpg-quest-list"></div></div>
+      <div class="rpg-subsection"><h3>📖 Story chapters</h3><p>Help the guild restore the five-world atlas.</p><div id="rpgStoryQuests" class="rpg-quest-list"></div></div>
+    </div>
+    <div class="rpg-view" id="rpgSkillsView" data-rpg-view="skills" hidden>
+      <div class="rpg-skill-summary"><strong id="rpgSkillPoints">0 skill points</strong><span>Earn one skill point every two adventurer levels.</span></div>
+      <div id="rpgSkillTree" class="rpg-skill-grid"></div>
+    </div>
+    <div class="rpg-view" id="rpgGearView" data-rpg-view="gear" hidden>
+      <p class="rpg-gear-intro">Unlock keepsakes as you explore. Gear changes your adventure look and title, not puzzle difficulty or leaderboard scores.</p>
+      <div id="rpgGearGrid" class="rpg-gear-grid"></div>
+    </div>
+    <p class="rpg-status" id="rpgStatus" role="status" aria-live="polite">Your adventure is ready.</p>
+  </section>
 
   <section class="daily-challenge tip" aria-labelledby="dailyChallengeHeading">
     <div class="daily-challenge-copy">
@@ -459,6 +498,7 @@
 <script src="/game.js"></script>
 <script src="/focusforge-arcade.js"></script>
 <script src="/focusforge-profiles.js"></script>
+<script src="/focusforge-rpg.js"></script>
 <script src="/focusforger-accessibility.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 
