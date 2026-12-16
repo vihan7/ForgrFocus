@@ -1131,7 +1131,7 @@ let save = {
   xpLevels:{},
   dailyChallenges:{},dailyAttempts:{},dailyQuestDate:"",dailyQuests:{},
   streakShields:0,dailyShieldDays:{},streakShieldMilestones:{},
-  rpg:{skillPoints:0,spentSkillPoints:0,skills:{},unlockedItems:["trail-map"],equipped:{companion:"none",title:"rookie"},storyCompleted:{},dailyDate:"",dailyProgress:{},dailyClaimed:{}}
+  rpg:{skillPoints:0,spentSkillPoints:0,skills:{},unlockedItems:["trail-map"],equipped:{companion:"trail-map",title:"rookie"},storyCompleted:{},dailyDate:"",dailyProgress:{},dailyClaimed:{}}
 };
 
 // Guest progress is kept separate. Signed-in accounts load only their own
@@ -1173,9 +1173,9 @@ if(!save.dailyQuests||typeof save.dailyQuests!=="object")save.dailyQuests={};
 if(!save.dailyShieldDays||typeof save.dailyShieldDays!=="object")save.dailyShieldDays={};
 if(!save.streakShieldMilestones||typeof save.streakShieldMilestones!=="object")save.streakShieldMilestones={};
 if(!Number.isFinite(save.streakShields))save.streakShields=0;
-if(!save.rpg||typeof save.rpg!=="object")save.rpg={skillPoints:0,spentSkillPoints:0,skills:{},unlockedItems:["trail-map"],equipped:{companion:"none",title:"rookie"},storyCompleted:{},dailyDate:"",dailyProgress:{},dailyClaimed:{}};
-save.rpg={skillPoints:0,spentSkillPoints:0,skills:{},unlockedItems:["trail-map"],equipped:{companion:"none",title:"rookie"},storyCompleted:{},dailyDate:"",dailyProgress:{},dailyClaimed:{},...save.rpg};
-save.rpg.skills=save.rpg.skills||{};save.rpg.unlockedItems=Array.isArray(save.rpg.unlockedItems)?save.rpg.unlockedItems:["trail-map"];save.rpg.equipped=save.rpg.equipped||{companion:"none",title:"rookie"};save.rpg.storyCompleted=save.rpg.storyCompleted||{};save.rpg.dailyProgress=save.rpg.dailyProgress||{};save.rpg.dailyClaimed=save.rpg.dailyClaimed||{};
+if(!save.rpg||typeof save.rpg!=="object")save.rpg={skillPoints:0,spentSkillPoints:0,skills:{},unlockedItems:["trail-map"],equipped:{companion:"trail-map",title:"rookie"},storyCompleted:{},dailyDate:"",dailyProgress:{},dailyClaimed:{}};
+save.rpg={skillPoints:0,spentSkillPoints:0,skills:{},unlockedItems:["trail-map"],equipped:{companion:"trail-map",title:"rookie"},storyCompleted:{},dailyDate:"",dailyProgress:{},dailyClaimed:{},...save.rpg};
+save.rpg.skills=save.rpg.skills||{};save.rpg.unlockedItems=Array.isArray(save.rpg.unlockedItems)?save.rpg.unlockedItems:["trail-map"];save.rpg.equipped=save.rpg.equipped||{companion:"trail-map",title:"rookie"};save.rpg.storyCompleted=save.rpg.storyCompleted||{};save.rpg.dailyProgress=save.rpg.dailyProgress||{};save.rpg.dailyClaimed=save.rpg.dailyClaimed||{};
 if (!Number.isFinite(save.best)) save.best = 0;
 
 // Friend challenges are intentionally restricted to World 1, which guests can play.
