@@ -74,7 +74,8 @@
       grid.appendChild(card);
     });
     const currentWorld=worlds.findIndex((_,i)=>worldUnlocked(i)&&!worldCleared(i,state));
-    const active=Math.max(0,currentWorld===-1?4:currentWorld);
+    const highestOpen=worlds.reduce((highest,_,i)=>worldUnlocked(i)?i:highest,0);
+    const active=currentWorld===-1?highestOpen:currentWorld;
     $("rpgNpcName").textContent=worlds[active].npc;
     $("rpgNpcCard").querySelector(".rpg-npc-avatar").textContent=worlds[active].avatar;
     $("rpgNpcDialogue").textContent=worlds[active].line;
