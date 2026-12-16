@@ -1130,7 +1130,8 @@ let save = {
   xp:0,
   xpLevels:{},
   dailyChallenges:{},dailyAttempts:{},dailyQuestDate:"",dailyQuests:{},
-  streakShields:0,dailyShieldDays:{},streakShieldMilestones:{}
+  streakShields:0,dailyShieldDays:{},streakShieldMilestones:{},
+  rpg:{skillPoints:0,spentSkillPoints:0,skills:{},unlockedItems:["trail-map"],equipped:{companion:"trail-map",title:"rookie"},storyCompleted:{},dailyDate:"",dailyProgress:{},dailyClaimed:{}}
 };
 
 // Guest progress is kept separate. Signed-in accounts load only their own
@@ -1172,6 +1173,9 @@ if(!save.dailyQuests||typeof save.dailyQuests!=="object")save.dailyQuests={};
 if(!save.dailyShieldDays||typeof save.dailyShieldDays!=="object")save.dailyShieldDays={};
 if(!save.streakShieldMilestones||typeof save.streakShieldMilestones!=="object")save.streakShieldMilestones={};
 if(!Number.isFinite(save.streakShields))save.streakShields=0;
+if(!save.rpg||typeof save.rpg!=="object")save.rpg={skillPoints:0,spentSkillPoints:0,skills:{},unlockedItems:["trail-map"],equipped:{companion:"trail-map",title:"rookie"},storyCompleted:{},dailyDate:"",dailyProgress:{},dailyClaimed:{}};
+save.rpg={skillPoints:0,spentSkillPoints:0,skills:{},unlockedItems:["trail-map"],equipped:{companion:"trail-map",title:"rookie"},storyCompleted:{},dailyDate:"",dailyProgress:{},dailyClaimed:{},...save.rpg};
+save.rpg.skills=save.rpg.skills||{};save.rpg.unlockedItems=Array.isArray(save.rpg.unlockedItems)?save.rpg.unlockedItems:["trail-map"];save.rpg.equipped=save.rpg.equipped||{companion:"trail-map",title:"rookie"};save.rpg.storyCompleted=save.rpg.storyCompleted||{};save.rpg.dailyProgress=save.rpg.dailyProgress||{};save.rpg.dailyClaimed=save.rpg.dailyClaimed||{};
 if (!Number.isFinite(save.best)) save.best = 0;
 
 // Friend challenges are intentionally restricted to World 1, which guests can play.
@@ -1397,7 +1401,16 @@ function mergeCampaignProgress(localProgress, cloudProgress) {
     }])),
     streakShields: Math.max(Number(local.streakShields)||0, Number(cloud.streakShields)||0),
     dailyShieldDays: { ...(local.dailyShieldDays || {}), ...(cloud.dailyShieldDays || {}) },
-    streakShieldMilestones: { ...(local.streakShieldMilestones || {}), ...(cloud.streakShieldMilestones || {}) }
+    streakShieldMilestones: { ...(local.streakShieldMilestones || {}), ...(cloud.streakShieldMilestones || {}) },
+    rpg: {
+      ...(local.rpg || {}), ...(cloud.rpg || {}),
+      skills: { ...(local.rpg?.skills || {}), ...(cloud.rpg?.skills || {}) },
+      unlockedItems: [...new Set([...(local.rpg?.unlockedItems || ["trail-map"]), ...(cloud.rpg?.unlockedItems || [])])],
+      equipped: { ...(local.rpg?.equipped || {}), ...(cloud.rpg?.equipped || {}) },
+      storyCompleted: { ...(local.rpg?.storyCompleted || {}), ...(cloud.rpg?.storyCompleted || {}) },
+      dailyProgress: { ...(local.rpg?.dailyProgress || {}), ...(cloud.rpg?.dailyProgress || {}) },
+      dailyClaimed: { ...(local.rpg?.dailyClaimed || {}), ...(cloud.rpg?.dailyClaimed || {}) }
+    }
   };
 
   // Completion is permanent in the merge: true on either source wins.
@@ -2108,6 +2121,7 @@ function finish(success) {
     save.best=Math.max(save.best,score);
 
     persist();
+    window.dispatchEvent(new CustomEvent("focusforge:level-complete",{detail:{worldIndex:wi,levelIndex:li,stars,accuracy,firstClear,worldCompleted:worldJustCompleted,boss:li===4,wasDailyChallenge}}));
 
     // Save the score and level to the global leaderboard.
     const globalLevel=(wi*5)+li+1;
@@ -2405,6 +2419,11 @@ if (incomingChallenge) {
 
   window.FocusForgeGame=Object.freeze({
     getXP:()=>Number(save.xp)||0,
+    grantXP:amount=>{const n=Math.max(0,Math.floor(Number(amount)||0));if(!n)return 0;save.xp=(Number(save.xp)||0)+n;persist();stats();return n;},
+    getRpgData:()=>JSON.parse(JSON.stringify(save.rpg||{})),
+    updateRpgData:updater=>{const next=typeof updater==="function"?updater(JSON.parse(JSON.stringify(save.rpg||{}))):updater;if(!next||typeof next!=="object")return;save.rpg=next;persist();stats();},
+    getCampaignState:()=>({cleared:{...save.cleared},stars:{...save.stars},xp:Number(save.xp)||0}),
+    startBossLevel:worldIndex=>{const w=Math.max(0,Math.min(worlds.length-1,Number(worldIndex)||0));if(!unlocked(w,4))return false;wi=w;li=4;stop();exitMissionMode();render();start();return true;},
     getLastLevelXp:()=>Number(lastLevelXpEarned)||0,
     addXP:amount=>{const n=Math.max(0,Math.floor(Number(amount)||0));if(!n||!lastLevelXpEarned)return;save.xp+=n;lastLevelXpEarned=0;persist();stats();},
     isActive:()=>active,
