@@ -1,0 +1,36 @@
+/* FocusForger RPG adventure layer */
+.rpg-hub{margin:0 0 18px;padding:18px;border:1px solid rgba(180,156,255,.34);background:linear-gradient(145deg,rgba(35,35,78,.97),rgba(15,25,48,.98));}
+.rpg-heading-row{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.rpg-heading-row h2{margin:3px 0;font-size:1.25rem}.rpg-subtitle{font-size:.78rem;color:var(--muted);margin:0}
+.rpg-hero-avatar{display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:#26345b;border:1px solid rgba(180,156,255,.4);font-size:2rem}
+.rpg-character{margin:14px 0;padding:13px;border-radius:15px;background:rgba(5,12,29,.58);border:1px solid rgba(255,255,255,.08)}
+.rpg-character strong,.rpg-character small{display:block}.rpg-character strong{margin:3px 0}.rpg-character small{font-size:.72rem;color:var(--muted)}
+.rpg-kicker{display:block;font-size:.62rem;letter-spacing:1.1px;color:var(--cyan);font-weight:950}
+.rpg-xp-track{height:7px;border-radius:99px;background:#34415f;margin-top:10px;overflow:hidden}.rpg-xp-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#b59aff,#67e8f9);transition:width .2s}
+.rpg-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.rpg-tab{border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:8px 12px;background:#172541;color:var(--text);font-size:.75rem;font-weight:850;cursor:pointer}
+.rpg-tab.active{border-color:var(--cyan);background:#263b60;color:#fff}
+.rpg-view[hidden]{display:none!important}.rpg-view{padding-top:4px}
+.rpg-world-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.rpg-world-card{min-width:0;padding:11px 7px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#101b34;text-align:center}
+.rpg-world-card.unlocked{border-color:rgba(103,232,249,.35)}.rpg-world-card.current{box-shadow:0 0 0 1px var(--cyan) inset;background:#1c3153}
+.rpg-world-card .world-icon{display:block;font-size:1.45rem}.rpg-world-card strong{display:block;font-size:.67rem;margin:5px 0}.rpg-world-card small{display:block;font-size:.6rem;color:var(--muted)}
+.rpg-npc-card{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px;border-radius:15px;background:rgba(9,17,36,.8);border:1px solid rgba(180,156,255,.22)}
+.rpg-npc-avatar{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:#26345b;font-size:1.55rem}
+.rpg-npc-card strong{font-size:.85rem}.rpg-npc-card p{font-size:.74rem;margin:4px 0 0;color:var(--muted)}
+.rpg-boss-panel{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;padding:13px;border:1px solid rgba(255,209,102,.3);border-radius:15px;background:linear-gradient(110deg,rgba(75,57,37,.45),rgba(26,29,58,.7))}
+.rpg-boss-panel strong{display:block;margin:3px 0;font-size:.85rem}.rpg-boss-panel p{font-size:.7rem;color:var(--muted);margin:0}.rpg-boss-panel button{flex:0 0 auto;font-size:.72rem;padding:10px 12px}
+.rpg-note,.rpg-gear-intro{font-size:.7rem;color:var(--muted);margin:10px 0}
+.rpg-subsection{margin:8px 0 16px}.rpg-subsection h3{font-size:.9rem;margin:0 0 4px}.rpg-subsection>p{font-size:.7rem;color:var(--muted);margin:0 0 9px}
+.rpg-quest-list{display:grid;gap:8px}
+.rpg-quest{padding:11px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#101b34}
+.rpg-quest-top{display:flex;justify-content:space-between;gap:8px;font-size:.76rem;font-weight:850}.rpg-quest p{font-size:.68rem;color:var(--muted);margin:5px 0}
+.rpg-quest-progress{height:6px;border-radius:99px;background:#34415f;overflow:hidden;margin:8px 0}.rpg-quest-progress span{display:block;height:100%;background:linear-gradient(90deg,#b59aff,#67e8f9)}
+.rpg-quest button{padding:7px 11px;font-size:.68rem}.rpg-quest.done{border-color:rgba(110,231,183,.35)}.rpg-quest .claimed{color:var(--green);font-size:.68rem;font-weight:900}
+.rpg-skill-summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px;border-radius:12px;background:#101b34;margin-bottom:10px}.rpg-skill-summary strong{font-size:.8rem}.rpg-skill-summary span{font-size:.66rem;color:var(--muted)}
+.rpg-skill-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rpg-skill{padding:12px 9px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#101b34;text-align:center}.rpg-skill strong{display:block;font-size:.75rem}.rpg-skill p{font-size:.65rem;color:var(--muted);min-height:42px;margin:6px 0}.rpg-skill button{font-size:.65rem;padding:7px 9px}.rpg-skill.unlocked{border-color:rgba(103,232,249,.45)}
+.rpg-gear-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rpg-gear{padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#101b34}.rpg-gear .gear-icon{font-size:1.5rem}.rpg-gear strong{display:block;font-size:.75rem;margin:5px 0}.rpg-gear p{font-size:.65rem;color:var(--muted);min-height:30px;margin:0 0 8px}.rpg-gear button{font-size:.66rem;padding:7px 10px}.rpg-gear.equipped{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(103,232,249,.12) inset}
+.rpg-status{font-size:.72rem;color:var(--cyan);min-height:18px;margin:12px 0 0}
+@media(max-width:520px){.rpg-world-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.rpg-boss-panel{align-items:flex-start;flex-direction:column}.rpg-boss-panel button{width:100%}.rpg-skill-grid{grid-template-columns:1fr}.rpg-skill p{min-height:0}.rpg-skill-summary{align-items:flex-start;flex-direction:column}}
