@@ -59,7 +59,7 @@
     const data=ensureDaily(read()), state=campaign(), xp=Number(state.xp)||0, level=levelForXp(xp);
     const progress=xp%250, equipped=data.equipped||{};
     const companion=gear.find(item=>item.id===equipped.companion)||gear[0];
-    $("rpgHeroAvatar").textContent=companion.value;
+    $("rpgHeroAvatar").textContent=companion.value+(data.skills.companion?"✨":"");
     $("rpgCharacterTitle").textContent=gear.find(item=>item.id===equipped.title)?.value||"Rookie Explorer";
     $("rpgCharacterLevel").textContent="Level "+level+" · "+progress+" / 250 XP";
     $("rpgCharacterXp").style.width=(progress/250*100)+"%";
@@ -78,6 +78,7 @@
     $("rpgNpcName").textContent=worlds[active].npc;
     $("rpgNpcCard").querySelector(".rpg-npc-avatar").textContent=worlds[active].avatar;
     $("rpgNpcDialogue").textContent=worlds[active].line;
+    $("rpgMapNote").textContent=data.skills.cartographer?("Cartographer’s Insight: The next region is "+(worlds.find((_,i)=>i>0&&!worldUnlocked(i))?.name||"the completed atlas")+". Its guide is "+(worlds.find((_,i)=>i>0&&!worldUnlocked(i))?.npc||"the Guild")+"."):"World guardians use the campaign’s existing final-level challenges. Your campaign progress determines which trials are available.";
     $("rpgBossName").textContent=worlds[active].boss;
     $("rpgBossDescription").textContent=worlds[active].bossLine+" Complete the earlier levels to unlock this trial.";
     const bossButton=$("rpgBossButton"),bossAvailable=worldUnlocked(active)&&!!state.cleared[active+"-3"];
@@ -116,6 +117,7 @@
       const button=document.createElement("button");button.className="btn "+(unlocked?"secondary":"primary");button.textContent=unlocked?"✓ Learned":"Learn · 1 point";button.disabled=unlocked||availablePoints<1;
       button.onclick=()=>learnSkill(skill.id);card.append(name,desc,button);skillGrid.appendChild(card);
     });
+    const archive=$("rpgArchive");archive.hidden=!data.skills.archivist;archive.replaceChildren();if(data.skills.archivist){const heading=document.createElement("strong");heading.textContent="📚 Guild Archive";archive.appendChild(heading);worlds.forEach((world,index)=>{if(!worldUnlocked(index)&&!worldCleared(index,state))return;const note=document.createElement("p");note.textContent=world.name+": "+world.line;archive.appendChild(note);});}
     const gearGrid=$("rpgGearGrid");gearGrid.replaceChildren();
     gear.forEach(item=>{
       const owned=data.unlockedItems.includes(item.id),equippedNow=equipped[item.type]===item.id,card=document.createElement("article");card.className="rpg-gear"+(equippedNow?" equipped":"");
@@ -146,7 +148,7 @@
     }
     write(data);
     render();
-    if(detail.boss)status("Guardian defeated! Visit Quests to claim your story chapter reward.");
+    if(detail.boss)status("Guardian defeated! Visit Quests to claim your story chapter reward.");else if(data.skills.companion)status("Your companion celebrates your progress!");
   });
   window.addEventListener("focusforge:quests-updated",render);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)render();});
