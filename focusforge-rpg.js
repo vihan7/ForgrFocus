@@ -46,7 +46,7 @@
   const levelForXp = xp => Math.floor(Math.max(0,xp)/250)+1;
   const campaign = () => game().getCampaignState();
   const worldCleared = (index, state=campaign()) => [0,1,2,3,4].every(i => !!state.cleared[index+"-"+i]);
-  const worldUnlocked = index => index===0 || worldCleared(index-1);
+  const worldUnlocked = index => index===0 || (!!window.FocusForgeAccount?.user && worldCleared(index-1));
   function ensureDaily(data) {
     const today=dayKey();
     if(data.dailyDate!==today){data.dailyDate=today;data.dailyProgress={};data.dailyClaimed={};}
