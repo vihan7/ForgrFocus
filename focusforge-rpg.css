@@ -34,3 +34,5 @@
 .rpg-gear{padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#101b34}.rpg-gear .gear-icon{font-size:1.5rem}.rpg-gear strong{display:block;font-size:.75rem;margin:5px 0}.rpg-gear p{font-size:.65rem;color:var(--muted);min-height:30px;margin:0 0 8px}.rpg-gear button{font-size:.66rem;padding:7px 10px}.rpg-gear.equipped{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(103,232,249,.12) inset}
 .rpg-status{font-size:.72rem;color:var(--cyan);min-height:18px;margin:12px 0 0}
 @media(max-width:520px){.rpg-world-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.rpg-boss-panel{align-items:flex-start;flex-direction:column}.rpg-boss-panel button{width:100%}.rpg-skill-grid{grid-template-columns:1fr}.rpg-skill p{min-height:0}.rpg-skill-summary{align-items:flex-start;flex-direction:column}}
+
+.rpg-archive{margin-top:12px;padding:12px;border:1px solid rgba(180,156,255,.3);border-radius:13px;background:#101b34}.rpg-archive strong{font-size:.78rem}.rpg-archive p{font-size:.68rem;color:var(--muted);margin:7px 0 0}
