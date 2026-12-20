@@ -768,3 +768,25 @@ body[data-profile-theme="cosmic"]{--profile-glow:#293c88}
 @media(max-width:520px){.room-round-track{width:48px;flex-basis:48px}}
 
 @media(prefers-reduced-motion:reduce){body.game-hit{animation:none!important}}
+
+/* AdSense-readiness and public-content navigation improvements */
+.site-nav,.content-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.site-nav{margin:12px 0 16px;padding:10px 12px;border:1px solid rgba(103,232,249,.22);border-radius:14px;background:rgba(11,20,40,.72)}
+.site-nav a,.content-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 13px;border-radius:10px;color:var(--cyan);font-size:.9rem;font-weight:750;text-decoration:none}
+.site-nav a:hover,.content-nav a:hover,.site-nav a:focus-visible,.content-nav a:focus-visible{background:rgba(103,232,249,.12);outline-offset:3px}
+.content-page{width:min(900px,calc(100% - 28px));margin:0 auto;padding:22px 0 50px}
+.content-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.content-page article.tip{padding:clamp(20px,4vw,34px);font-size:1rem;line-height:1.7}
+.content-page article.tip h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.15;margin:.25em 0 .55em}
+.content-page article.tip h2{margin:1.5em 0 .45em;font-size:1.3rem}
+.content-page article.tip p,.content-page article.tip li{font-size:1rem;line-height:1.7}
+.content-page article.tip li{margin:.45em 0}
+.content-page article.tip a{overflow-wrap:anywhere}
+.puzzle-example{margin:16px 0;padding:16px;border:1px solid rgba(103,232,249,.3);border-radius:16px;background:#0b1428}
+.example-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:330px;margin:12px auto}
+.example-board span{display:grid;place-items:center;min-height:64px;border:1px solid #526587;border-radius:12px;background:#172541;font-size:1.5rem}
+button,.btn,.tile,.site-nav a,.content-nav a{touch-action:manipulation}
+button,.btn{min-height:44px}
+.site-nav a,.content-nav a{min-height:44px}
+@media(max-width:640px){.content-header{align-items:flex-start}.content-nav{width:100%;gap:5px}.content-nav a{flex:1 1 auto;padding:9px 10px;font-size:.84rem}.site-nav{gap:4px}.site-nav a{flex:1 1 auto;padding:8px 10px;font-size:.82rem}}
+@media(max-width:380px){.content-page{width:calc(100% - 20px)}.example-board{gap:5px}.example-board span{min-height:56px;font-size:1.3rem}}
