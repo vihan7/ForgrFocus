@@ -2670,6 +2670,10 @@ if (incomingChallenge) {
   async function connectToRoom(code, hostId, isHost, options = {}) {
     if (room.channel) await leaveRoom(false);
     room.code = code;
+    // Navigate as soon as the room connection begins, rather than waiting for
+    // Supabase presence subscription confirmation to complete.
+    if (/^\\/match\\//.test(window.location.pathname)) focusForgeNavigate("/match/" + code, true);
+    else focusForgeNavigate("/room/" + code);
     room.joinedAt = options.joinedAt ? new Date(options.joinedAt).getTime() : Date.now();
     room.hostId = hostId;
     room.isHost = isHost;
