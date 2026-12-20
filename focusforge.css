@@ -881,3 +881,42 @@ select,
 .profile-dashboard #accessibilityPanel{margin:0}
 .profile-dashboard .profile-modal-heading{position:sticky;top:-1px;z-index:3;padding:4px 0 10px;background:var(--modal,#101a30)}
 @media(max-width:650px){.profile-dashboard{width:100%;max-height:94vh;padding:16px}.profile-dashboard-tabs{margin-left:-2px;margin-right:-2px}.profile-dashboard-tab{font-size:16px;padding:10px 12px}.profile-dashboard-content{min-height:200px}.profile-stats-snapshot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* URL-backed game and multiplayer lobby pages */
+body.route-game main>header,body.route-game main>.site-nav,
+body.route-game main>#multiplayerPanel,body.route-game main>.hero,body.route-game main>.daily-challenge,
+body.route-game main>.tip,body.route-game main>.layout>.side,body.route-game main>footer{display:none!important}
+body.route-game main>.layout{display:block;min-height:100vh;margin:0;padding:clamp(12px,3vw,34px)}
+body.route-game main>.layout>#game{display:flex;max-width:1100px;min-height:calc(100vh - 50px);margin:0 auto;flex-direction:column;justify-content:center}
+body.route-game #game>.section:first-child,body.route-game #game>.worlds,body.route-game #game>.section:nth-of-type(2),body.route-game #game>.levels{display:none!important}
+body.route-game #game .mission{margin-top:0}
+body.route-lobby main>header,body.route-lobby main>.site-nav,
+body.route-lobby main>.hero,body.route-lobby main>.daily-challenge,body.route-lobby main>.layout,
+body.route-lobby main>.tip,body.route-lobby main>footer{display:none!important}
+body.route-lobby main>#multiplayerPanel{display:block!important;position:fixed;inset:0;z-index:10000;overflow:auto;margin:0;padding:clamp(20px,5vw,64px);border:0;border-radius:0;background:radial-gradient(ellipse at 50% 0%,#283d70 0%,#10172d 48%,#080d1b 100%)}
+body.route-lobby #multiplayerPanel>div:first-child{display:none!important}
+body.route-lobby #roomEntryControls{display:none!important}
+body.route-lobby #roomActive{display:block!important;max-width:900px;margin:0 auto}
+.lobby-hero{text-align:center;margin:clamp(22px,7vh,70px) auto 24px}
+.lobby-kicker{color:#67e8f9;font-size:.78rem;font-weight:950;letter-spacing:3px}
+.lobby-hero h1{margin:12px 0;font-size:clamp(2rem,6vw,4rem);color:#fff}
+.lobby-pulse{display:inline-block;min-width:1.2em;animation:lobby-pulse 1.2s steps(4,end) infinite}
+.lobby-hero>p{color:#b8c9e6}
+.lobby-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:30px auto;max-width:760px}
+.lobby-metrics>div{display:grid;gap:8px;align-content:center;min-height:110px;padding:16px;border:1px solid rgba(103,232,249,.25);border-radius:18px;background:rgba(16,29,53,.9)}
+.lobby-metrics>div>span{color:#9fb5d4;font-size:.7rem;font-weight:900;letter-spacing:1.5px}
+.lobby-metrics strong{color:#fff;font-size:clamp(1.2rem,3vw,1.8rem)}
+.lobby-metrics .room-code{justify-self:center}
+body.route-lobby #roomHostLabel{text-align:center}
+body.route-lobby .room-roster{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));max-width:760px;margin:20px auto;max-height:none}
+body.route-lobby .room-player{min-height:68px;align-items:center;padding:14px}
+body.route-lobby #roomRoundClock{text-align:center;font-size:1rem;color:#ffe08a}
+body.route-lobby .room-controls{justify-content:center}
+@keyframes lobby-pulse{0%,100%{opacity:.25}50%{opacity:1}}
+body.route-match main>header,body.route-match main>.site-nav,
+body.route-match main>.hero,body.route-match main>.daily-challenge,body.route-match main>.layout>.side,
+body.route-match main>.tip,body.route-match main>footer{display:none!important}
+body.route-match main>.layout{display:block;min-height:100vh;margin:0;padding:clamp(12px,3vw,34px)}
+body.route-match main>.layout>#game{display:flex;max-width:1100px;min-height:calc(100vh - 50px);margin:0 auto;flex-direction:column;justify-content:center}
+@media(max-width:650px){.lobby-metrics{grid-template-columns:1fr;max-width:360px}.lobby-metrics>div{min-height:82px}.lobby-hero{margin-top:28px}}
