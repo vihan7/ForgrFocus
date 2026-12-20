@@ -795,3 +795,71 @@ button,.btn{min-height:44px}
 .site-nav a{flex:0 0 auto}
 .side .tip p{font-size:.9rem;line-height:1.55}
 @media(max-width:740px){header{align-items:center}.site-nav{margin-bottom:14px}}
+
+
+/* Mobile usability: 48px controls and readable 16px minimum text */
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+button,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+select,
+.btn,
+.site-nav a,
+.content-nav a,
+.header-actions a,
+.account-bar button,
+.account-bar a,
+.modal button,
+.auth-panel button {
+  min-height:48px;
+}
+input,
+select,
+textarea {
+  font-size:16px;
+}
+button,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+select,
+.btn,
+.site-nav a,
+.content-nav a {
+  touch-action:manipulation;
+}
+@media (max-width:740px) {
+  body { font-size:16px; }
+  p, li, label, small, .muted,
+  .world strong, .world small,
+  .mission p, .stat span, .tip p, .tip h3,
+  .account-bar #accountStatus,
+  .lazar-signin-copy strong, .lazar-signin-copy small,
+  .room-meta, .room-message, .turnstile-help,
+  .accessibility-panel label, .accessibility-note,
+  .daily-challenge-meta, .daily-reset-note,
+  .daily-quest, .ghost-labels, .profile-header-chip {
+    font-size:max(16px, 1em) !important;
+    line-height:1.5;
+  }
+  button,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  select,
+  .btn,
+  .site-nav a,
+  .content-nav a,
+  .header-actions a,
+  .account-bar button,
+  .account-bar a {
+    min-width:48px;
+    min-height:48px;
+  }
+  input, select, textarea {
+    min-height:48px;
+    font-size:16px !important;
+  }
+  .tile { min-height:60px; }
+}
