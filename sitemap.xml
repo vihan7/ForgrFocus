@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://focusforger.com/</loc></url>
-<url><loc>https://focusforger.com/about/</loc></url>
-<url><loc>https://focusforger.com/how-to-play/</loc></url>
-<url><loc>https://focusforger.com/experiment/</loc></url>
-<url><loc>https://focusforger.com/focus-games/</loc></url>
-<url><loc>https://focusforger.com/pattern-puzzles/</loc></url>
-<url><loc>https://focusforger.com/logic-puzzle-games/</loc></url>
+  <url><loc>https://focusforger.com/</loc></url>
+  <url><loc>https://focusforger.com/about/</loc></url>
+  <url><loc>https://focusforger.com/how-to-play/</loc></url>
+  <url><loc>https://focusforger.com/experiment/</loc></url>
+  <url><loc>https://focusforger.com/focus-games/</loc></url>
+  <url><loc>https://focusforger.com/pattern-puzzles/</loc></url>
+  <url><loc>https://focusforger.com/logic-puzzle-games/</loc></url>
+  <url><loc>https://focusforger.com/memory-puzzles/</loc></url>
+  <url><loc>https://focusforger.com/rotating-shape-challenges/</loc></url>
+  <url><loc>https://focusforger.com/distraction-decoy-puzzles/</loc></url>
+  <url><loc>https://focusforger.com/two-rule-puzzles/</loc></url>
+  <url><loc>https://focusforger.com/contact/</loc></url>
+  <url><loc>https://focusforger.com/privacy/</loc></url>
+  <url><loc>https://focusforger.com/terms/</loc></url>
 </urlset>
