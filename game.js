@@ -2052,8 +2052,10 @@ window.focusForgeStartRoomLevel = (worldIndex, levelIndex, startAt = null) => {
   if (!currentUser) return;
   wi = Math.max(0, Math.min(2, Number(worldIndex) || 0));
   li = Math.max(0, Math.min(4, Number(levelIndex) || 0));
+  const matchPath = window.location.pathname;
   stop();
   exitMissionMode();
+  if (/^\\/match\\//.test(matchPath)) focusForgeNavigate(matchPath, true);
   render();
   start(startAt);
 };
