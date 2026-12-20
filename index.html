@@ -68,7 +68,7 @@
       <button class="btn secondary" id="showAuth">Sign in / Create account</button>
       <button class="btn primary" id="showMultiplayer" hidden>👥 Play Multiplayer</button>
       <button class="btn secondary" id="viewLeaderboard">🏆 Leaderboard</button>
-      <button class="btn secondary" id="editProfileBtn" type="button">👤 Customize Profile</button>
+      <button class="btn secondary" id="editProfileBtn" type="button">👤 View Profile</button>
       <span class="profile-header-chip" id="profileHeaderChip">🧠 Player</span>
       <button class="btn secondary" id="logoutBtn" hidden>Log out</button>
     </div>
@@ -438,16 +438,33 @@
 </main>
 
 <div class="overlay profile-overlay" id="profileOverlay" aria-hidden="true">
-  <section class="modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
-    <div class="profile-modal-heading"><div><div class="eyebrow">PLAYER IDENTITY</div><h2 id="profileTitle">Customize your profile</h2></div><button class="auth-close" id="closeProfileBtn" type="button" aria-label="Close profile editor">×</button></div>
+  <section class="modal profile-modal profile-dashboard" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <div class="profile-modal-heading"><div><div class="eyebrow">PLAYER DASHBOARD</div><h2 id="profileTitle">Your Profile</h2></div><button class="auth-close" id="closeProfileBtn" type="button" aria-label="Close profile">×</button></div>
     <div class="profile-preview" id="profilePreview"><span class="profile-avatar-preview" id="profileAvatarPreview">🧠</span><div><strong id="profileNamePreview">Player</strong><small id="profileBadgePreview">ROOKIE</small></div></div>
-    <label for="profileDisplayName">Display name</label><input id="profileDisplayName" maxlength="20" minlength="3" autocomplete="nickname" placeholder="Your public display name">
-    <label>Choose an avatar</label><div class="profile-avatar-choices" id="profileAvatarChoices"></div>
-    <label for="profileTheme">Profile theme</label><select id="profileTheme" class="profile-select"></select>
-    <label for="profileBadge">Profile badge</label><select id="profileBadge" class="profile-select"></select>
-    <p class="profile-unlock-note">Rank-up reward cache: earn guaranteed profile themes and badges at Bronze 300 · Silver 750 · Gold 1,300 · Platinum 2,000 · Diamond 2,600 XP.</p>
-    <div class="actions"><button class="btn primary" id="saveProfileBtn" type="button">Save profile</button><button class="btn secondary" id="closeProfileBtn2" type="button">Close</button></div>
-    <p class="profile-status" id="profileStatus" role="status"></p>
+    <div class="profile-dashboard-tabs" role="tablist" aria-label="Profile sections">
+      <button class="profile-dashboard-tab active" type="button" role="tab" aria-selected="true" aria-controls="profileGuildPanel" data-profile-tab="guild">⚔️ Adventures Guild</button>
+      <button class="profile-dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="profileStatsPanel" data-profile-tab="stats">📊 Stats</button>
+      <button class="profile-dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="profileCustomizePanel" data-profile-tab="customize">🎨 Customize Profile</button>
+      <button class="profile-dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="profileSettingsPanel" data-profile-tab="settings">⚙️ Game Settings</button>
+      <button class="profile-dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="profileHistoryPanel" data-profile-tab="history">🕘 Past Plays</button>
+    </div>
+    <div class="profile-dashboard-content">
+      <section class="profile-dashboard-panel" id="profileGuildPanel" role="tabpanel" data-profile-panel="guild"><div id="profileGuildSlot"></div><p id="profileGuildFallback" class="muted">Your Adventures Guild appears here when your account is ready.</p></section>
+      <section class="profile-dashboard-panel" id="profileStatsPanel" role="tabpanel" data-profile-panel="stats" hidden><h3>Player statistics</h3><div id="profileStatsSnapshot" class="profile-stats-snapshot"></div></section>
+      <section class="profile-dashboard-panel" id="profileCustomizePanel" role="tabpanel" data-profile-panel="customize" hidden>
+        <h3>Customize your profile</h3>
+        <label for="profileDisplayName">Display name</label><input id="profileDisplayName" maxlength="20" minlength="3" autocomplete="nickname" placeholder="Your public display name">
+        <label>Choose an avatar</label><div class="profile-avatar-choices" id="profileAvatarChoices"></div>
+        <label for="profileTheme">Profile theme</label><select id="profileTheme" class="profile-select"></select>
+        <label for="profileBadge">Profile badge</label><select id="profileBadge" class="profile-select"></select>
+        <p class="profile-unlock-note">Rank-up reward cache: earn profile themes and badges at Bronze 300 · Silver 750 · Gold 1,300 · Platinum 2,000 · Diamond 2,600 XP.</p>
+        <div class="actions"><button class="btn primary" id="saveProfileBtn" type="button">Save profile</button></div>
+        <p class="profile-status" id="profileStatus" role="status"></p>
+      </section>
+      <section class="profile-dashboard-panel" id="profileSettingsPanel" role="tabpanel" data-profile-panel="settings" hidden><h3>Game settings</h3><div id="profileSettingsSlot"></div></section>
+      <section class="profile-dashboard-panel" id="profileHistoryPanel" role="tabpanel" data-profile-panel="history" hidden><h3>Past plays</h3><div id="profileHistoryList"><p class="muted">Your completed level results will appear here when play-history tracking is available.</p></div></section>
+    </div>
+    <div class="actions"><button class="btn secondary" id="closeProfileBtn2" type="button">Close</button></div>
   </section>
 </div>
 <!-- LEVEL RESULTS WINDOW -->
