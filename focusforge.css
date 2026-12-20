@@ -920,3 +920,10 @@ body.route-match main>.layout>#game{display:flex;max-width:1100px;min-height:cal
 @media(max-width:650px){.lobby-metrics{grid-template-columns:1fr;max-width:360px}.lobby-metrics>div{min-height:82px}.lobby-hero{margin-top:28px}}
 
 body.route-lobby #lobbySignInBtn:not([hidden]){display:block;margin:18px auto;}
+
+
+/* These sections are available from View Profile, not the home screen. */
+main > #accessibilityPanel,
+main > #rpgHub {
+  display:none !important;
+}
