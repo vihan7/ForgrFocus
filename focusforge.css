@@ -889,8 +889,6 @@ body.route-game main>#multiplayerPanel,body.route-game main>.hero,body.route-gam
 body.route-game main>.tip,body.route-game main>.layout>.side,body.route-game main>footer{display:none!important}
 body.route-game main>.layout{display:block;min-height:100vh;margin:0;padding:clamp(12px,3vw,34px)}
 body.route-game main>.layout>#game{display:flex;max-width:1100px;min-height:calc(100vh - 50px);margin:0 auto;flex-direction:column;justify-content:center}
-body.route-game #game>.section:first-child,body.route-game #game>.worlds,body.route-game #game>.section:nth-of-type(2),body.route-game #game>.levels{display:none!important}
-body.route-game #game .mission{margin-top:0}
 body.route-lobby main>header,body.route-lobby main>.site-nav,
 body.route-lobby main>.hero,body.route-lobby main>.daily-challenge,body.route-lobby main>.layout,
 body.route-lobby main>.tip,body.route-lobby main>footer{display:none!important}
