@@ -169,7 +169,16 @@
     <button class="btn secondary" id="joinRoomBtn" type="button">Join room</button>
   </div>
   <div id="roomActive" hidden>
-    <p class="room-meta">Room code: <span class="room-code" id="activeRoomCode">------</span></p>
+    <div class="lobby-hero">
+      <div class="lobby-kicker">⚡ MULTIPLAYER LOBBY</div>
+      <h1>Waiting for players<span class="lobby-pulse">...</span></h1>
+      <p>Get ready. Your match will begin when the room is ready.</p>
+      <div class="lobby-metrics">
+        <div><span>ROOM CODE</span><strong id="activeRoomCode" class="room-code">------</strong></div>
+        <div><span>TIME ELAPSED</span><strong id="lobbyElapsed">00:00</strong></div>
+        <div><span>PLAYERS</span><strong id="lobbyPlayerCount">0 players joined</strong></div>
+      </div>
+    </div>
     <p class="room-meta" id="roomHostLabel"></p>
     <div class="room-roster" id="roomRoster"></div>
     <div class="room-reaction-controls" id="roomReactionControls" hidden>
