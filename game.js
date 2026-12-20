@@ -77,6 +77,26 @@ async function verifyTurnstile() {
 
 const $ = id => document.getElementById(id);
 
+// URL-backed full-screen app routes. The same game engine remains mounted so
+// timers, realtime presence, and existing game scripts keep their state.
+function focusForgeNavigate(path, replace = false) {
+  const next = path || "/";
+  if (window.location.pathname !== next) {
+    if (replace) history.replaceState({ focusForgeRoute: true }, "", next);
+    else history.pushState({ focusForgeRoute: true }, "", next);
+  }
+  document.body.classList.remove("route-home", "route-game", "route-lobby", "route-match");
+  if (next === "/game") document.body.classList.add("route-game");
+  else if (/^\/room\/[A-HJ-NP-Z2-9]{6}\/?$/.test(next)) document.body.classList.add("route-lobby");
+  else if (/^\/match\/[A-HJ-NP-Z2-9]{6}\/?$/.test(next)) document.body.classList.add("route-match");
+  else document.body.classList.add("route-home");
+}
+window.addEventListener("popstate", () => {
+  focusForgeNavigate(window.location.pathname, true);
+});
+focusForgeNavigate(window.location.pathname, true);
+
+
 const authPanel = $("authPanel");
 const authOverlay = $("authOverlay");
 const authMessage = $("authMessage");
@@ -151,6 +171,7 @@ function updateAccountUI() {
         : "Welcome back!";
 
     $("showAuth").hidden = true;
+    $("lobbySignInBtn").hidden = true;
     $("showMultiplayer").hidden = false;
     $("logoutBtn").hidden = false;
     $("viewLeaderboard").hidden = false;
@@ -168,6 +189,7 @@ function updateAccountUI() {
     $("welcomeHeading").textContent = "Ready, player one?";
 
     $("showAuth").hidden = false;
+    $("lobbySignInBtn").hidden = false;
     $("showMultiplayer").hidden = true;
     $("multiplayerPanel").classList.remove("show");
     $("logoutBtn").hidden = true;
@@ -1939,6 +1961,7 @@ function choose(index,button) {
 function enterMissionMode() {
 
   document.body.classList.add("mission-mode");
+  if (!/^\/match\//.test(window.location.pathname)) focusForgeNavigate("/game");
   $("restart").textContent="↩ Exit mission";
 
   if(document.documentElement.requestFullscreen) {
@@ -1949,6 +1972,7 @@ function enterMissionMode() {
 function exitMissionMode() {
 
   document.body.classList.remove("mission-mode");
+  if (window.location.pathname === "/game" || /^\/match\//.test(window.location.pathname)) focusForgeNavigate("/");
   $("restart").textContent="↩ Level map";
 
   if(document.fullscreenElement && document.exitFullscreen) {
@@ -2030,8 +2054,10 @@ window.focusForgeStartRoomLevel = (worldIndex, levelIndex, startAt = null) => {
   if (!currentUser) return;
   wi = Math.max(0, Math.min(2, Number(worldIndex) || 0));
   li = Math.max(0, Math.min(4, Number(levelIndex) || 0));
+  const matchPath = window.location.pathname;
   stop();
   exitMissionMode();
+  if (/^\/match\//.test(matchPath)) focusForgeNavigate(matchPath, true);
   render();
   start(startAt);
 };
@@ -2449,6 +2475,8 @@ if (incomingChallenge) {
     countdown: null,
     roundTimer: null,
     lobbyTimer: null,
+    lobbyElapsedTimer: null,
+    joinedAt: null,
     roomId: null,
     isPublic: false,
     lobbyDeadline: null,
@@ -2540,6 +2568,25 @@ if (incomingChallenge) {
     });
   }
 
+  function updateLobbyReadout() {
+    const count = Object.keys(room.players || {}).length;
+    const countNode = $("lobbyPlayerCount");
+    const elapsedNode = $("lobbyElapsed");
+    if (countNode) countNode.textContent = count + (count === 1 ? " player joined" : " players joined");
+    if (elapsedNode) {
+      const seconds = Math.max(0, Math.floor((Date.now() - (room.joinedAt || Date.now())) / 1000));
+      const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const ss = String(seconds % 60).padStart(2, "0");
+      elapsedNode.textContent = mm + ":" + ss;
+    }
+  }
+
+  function startLobbyElapsedClock() {
+    clearInterval(room.lobbyElapsedTimer);
+    updateLobbyReadout();
+    room.lobbyElapsedTimer = setInterval(updateLobbyReadout, 1000);
+  }
+
   function updateRoomUI() {
     const inRoom = !!room.channel;
     $("roomEntryControls").hidden = inRoom;
@@ -2552,6 +2599,7 @@ if (incomingChallenge) {
         : "The room host controls when the round starts.";
     $("startRoomRoundBtn").hidden = room.isPublic || !room.isHost;
     roomRoster();
+    updateLobbyReadout();
   }
 
   async function sendRoomEvent(event, payload) {
@@ -2582,6 +2630,7 @@ if (incomingChallenge) {
       room.finishedPlayers = {};
       room.resultsShown = false;
       room.matchStarted = true;
+      focusForgeNavigate("/match/" + room.code);
       window.focusForgeRoomWaitingForResults = false;
       window.focusForgeRoomResultsActive = false;
       if (room.isPublic) { room.roomStatus = "started"; clearInterval(room.lobbyTimer); }
@@ -2621,6 +2670,7 @@ if (incomingChallenge) {
   async function connectToRoom(code, hostId, isHost, options = {}) {
     if (room.channel) await leaveRoom(false);
     room.code = code;
+    room.joinedAt = options.joinedAt ? new Date(options.joinedAt).getTime() : Date.now();
     room.hostId = hostId;
     room.isHost = isHost;
     room.roomId = options.roomId || null;
@@ -2658,6 +2708,7 @@ if (incomingChallenge) {
         });
         room.players = next;
         roomRoster();
+        updateLobbyReadout();
         maybeShowMultiplayerResults();
         if (room.isPublic) refreshPublicLobby();
       })
@@ -2678,6 +2729,9 @@ if (incomingChallenge) {
           joined_at: new Date().toISOString()
         });
         updateRoomUI();
+        if (/^\/match\//.test(window.location.pathname)) focusForgeNavigate("/match/" + room.code, true);
+        else focusForgeNavigate("/room/" + room.code);
+        startLobbyElapsedClock();
         roomText(room.isPublic ? "You are in a public match. Waiting for players..." : "Connected! Share the room code with your friends.");
         if (room.isPublic) refreshPublicLobby();
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
@@ -2691,6 +2745,7 @@ if (incomingChallenge) {
     clearTimeout(room.countdown);
     clearInterval(room.roundTimer);
     clearInterval(room.lobbyTimer);
+    clearInterval(room.lobbyElapsedTimer);
     const oldRoomId = room.roomId;
     const wasPublic = room.isPublic;
     if (room.channel) {
@@ -2703,6 +2758,7 @@ if (incomingChallenge) {
       if (error) console.warn("Public room leave cleanup:", error.message);
     }
     room.code = null;
+    room.joinedAt = null;
     room.hostId = null;
     room.isHost = false;
     room.roomId = null;
@@ -2718,7 +2774,10 @@ if (incomingChallenge) {
     window.focusForgeRoomResultsActive = false;
     updateRoomUI();
     $("roomRoundClock").textContent = "Waiting for the host to start a round.";
-    if (showMessage) roomText("You left the room.");
+    if (showMessage) {
+      focusForgeNavigate("/");
+      roomText("You left the room.");
+    }
   }
 
   function generateRoomCode() {
@@ -2795,6 +2854,38 @@ if (incomingChallenge) {
       roomText(error.message || "Could not start the public match. Please leave and rejoin.");
     } finally {
       room.publicStartInProgress = false;
+    }
+  }
+
+ 
+  async function restoreRoomFromUrl() {
+    const match = window.location.pathname.match(/^\/(room|match)\/([A-HJ-NP-Z2-9]{6})\/?$/);
+    if (!match || !currentUser || room.channel) return;
+    const code = match[2];
+    try {
+      const { data, error } = await supabaseClient.from("multiplayer_rooms")
+        .select("id,room_code,host_user_id,is_public,status,countdown_started_at,created_at,expires_at")
+        .eq("room_code", code).gt("expires_at", new Date().toISOString()).maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("This room no longer exists or has expired.");
+      let options = { roomId: data.id, isPublic: !!data.is_public, status: data.status,
+        countdownStartedAt: data.countdown_started_at, joinedAt: data.created_at };
+      if (data.is_public && data.status !== "started") {
+        const { data: membership, error: membershipError } = await supabaseClient.rpc("join_public_room");
+        if (membershipError) throw membershipError;
+        if (membership?.room_code !== code) throw new Error("Your public room is no longer available.");
+        options = { ...options, roomId: membership.room_id, status: membership.status,
+          countdownStartedAt: membership.countdown_started_at };
+      }
+      await connectToRoom(code, data.host_user_id, data.host_user_id === currentUser.id, options);
+      if (match[1] === "match" || data.status === "started") {
+        focusForgeNavigate("/match/" + code, true);
+        setTimeout(() => window.focusForgeStartRoomLevel?.(0, 0, Date.now() + 3000), 700);
+      }
+    } catch (error) {
+      console.warn("Room URL restore failed:", error);
+      roomText(error.message || "Could not reopen this room. Return home and join again.");
+      focusForgeNavigate("/", true);
     }
   }
 
@@ -2950,6 +3041,7 @@ if (incomingChallenge) {
   supabaseClient.auth.onAuthStateChange((_event, session) => {
     if (!session?.user && room.channel) leaveRoom();
     if (!session?.user) roomText("Sign in to create or join a room.");
+    else setTimeout(restoreRoomFromUrl, 0);
   });
 })();
 
