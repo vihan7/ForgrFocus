@@ -790,3 +790,8 @@ button,.btn{min-height:44px}
 .site-nav a,.content-nav a{min-height:44px}
 @media(max-width:640px){.content-header{align-items:flex-start}.content-nav{width:100%;gap:5px}.content-nav a{flex:1 1 auto;padding:9px 10px;font-size:.84rem}.site-nav{gap:4px}.site-nav a{flex:1 1 auto;padding:8px 10px;font-size:.82rem}}
 @media(max-width:380px){.content-page{width:calc(100% - 20px)}.example-board{gap:5px}.example-board span{min-height:56px;font-size:1.3rem}}
+
+.site-nav{width:100%;margin:0 0 18px}
+.site-nav a{flex:0 0 auto}
+.side .tip p{font-size:.9rem;line-height:1.55}
+@media(max-width:740px){header{align-items:center}.site-nav{margin-bottom:14px}}
