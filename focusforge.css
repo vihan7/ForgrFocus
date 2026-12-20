@@ -918,3 +918,5 @@ body.route-match main>.tip,body.route-match main>footer{display:none!important}
 body.route-match main>.layout{display:block;min-height:100vh;margin:0;padding:clamp(12px,3vw,34px)}
 body.route-match main>.layout>#game{display:flex;max-width:1100px;min-height:calc(100vh - 50px);margin:0 auto;flex-direction:column;justify-content:center}
 @media(max-width:650px){.lobby-metrics{grid-template-columns:1fr;max-width:360px}.lobby-metrics>div{min-height:82px}.lobby-hero{margin-top:28px}}
+
+body.route-lobby #lobbySignInBtn:not([hidden]){display:block;margin:18px auto;}
