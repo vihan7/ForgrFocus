@@ -66,6 +66,20 @@
  document.querySelectorAll("[data-profile-tab]").forEach(function(button){button.addEventListener("click",function(){setTab(button.dataset.profileTab);if(button.dataset.profileTab==="stats")refreshStats();});});
  $p("saveProfileBtn")?.addEventListener("click",save);
  ["profileDisplayName","profileTheme","profileBadge"].forEach(id=>$p(id)?.addEventListener("input",preview));
- window.addEventListener("focusforge:account-ready",load);window.FocusForgeProfiles=Object.freeze({load,open,close,getProfile:()=>({...profile})});
+ window.addEventListener("focusforge:account-ready",load);
+ window.addEventListener("focusforge:account-changed",function(){
+  if(window.FocusForgeAccount?.user){refreshStats();return;}
+  // Never leave a signed-in account's dashboard visible after logout.
+  close();
+  profile={display_name:"",avatar:"🧠",theme:"midnight",badge:"ROOKIE"};
+  selectedAvatar="🧠";
+  const snapshot=$p("profileStatsSnapshot");if(snapshot)snapshot.replaceChildren();
+  const chip=$p("profileHeaderChip");if(chip)chip.textContent="";
+  applyTheme("midnight");
+  if($p("profileDisplayName"))$p("profileDisplayName").value="";
+  if($p("profileStatus"))$p("profileStatus").textContent="";
+  renderAvatars();renderOptions();preview();
+ });
+ window.FocusForgeProfiles=Object.freeze({load,open,close,getProfile:()=>({...profile})});
  if(window.FocusForgeAccount?.user)load();
 })();
