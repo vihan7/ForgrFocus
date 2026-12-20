@@ -745,8 +745,23 @@ $("logoutBtn").onclick = async () => {
     return;
   }
 
+  // Supabase may fire SIGNED_OUT before or during this handler. Reset the
+  // in-memory campaign explicitly so logout never leaves the previous account's
+  // stats visible, even if the auth listener no longer detects an ID change.
   currentUser = null;
   currentUsername = null;
+  campaignProgressUserId = null;
+  clearTimeout(campaignProgressSaveTimer);
+  campaignProgressSaveTimer = null;
+  save = { cleared:{}, stars:{}, best:0, xp:0, xpLevels:{}, dailyChallenges:{} };
+  try {
+    const guestSave = JSON.parse(localStorage.getItem(campaignStorageKey(null)));
+    if (guestSave && guestSave.cleared && guestSave.stars) save = guestSave;
+  } catch (storageError) {
+    console.warn("Could not restore guest campaign after logout.", storageError);
+  }
+  wi = 0;
+  li = 0;
   lazarMode = false;
   lazarVerified = false;
   sessionStorage.removeItem(LAZAR_TOKEN_KEY);
@@ -757,6 +772,8 @@ $("logoutBtn").onclick = async () => {
   if (typeof window.focusForgeResetSessionOnLogout === "function") {
     window.focusForgeResetSessionOnLogout();
   }
+  stats();
+  render();
   updateAccountUI();
   authMessage.textContent = "You have logged out. Your saved campaign progress is preserved.";
 };
