@@ -87,8 +87,8 @@ function focusForgeNavigate(path, replace = false) {
   }
   document.body.classList.remove("route-home", "route-game", "route-lobby", "route-match");
   if (next === "/game") document.body.classList.add("route-game");
-  else if (/^\\/room\\/[A-HJ-NP-Z2-9]{6}\\/?$/.test(next)) document.body.classList.add("route-lobby");
-  else if (/^\\/match\\/[A-HJ-NP-Z2-9]{6}\\/?$/.test(next)) document.body.classList.add("route-match");
+  else if (/^\/room\/[A-HJ-NP-Z2-9]{6}\/?$/.test(next)) document.body.classList.add("route-lobby");
+  else if (/^\/match\/[A-HJ-NP-Z2-9]{6}\/?$/.test(next)) document.body.classList.add("route-match");
   else document.body.classList.add("route-home");
 }
 window.addEventListener("popstate", () => {
@@ -1961,7 +1961,7 @@ function choose(index,button) {
 function enterMissionMode() {
 
   document.body.classList.add("mission-mode");
-  if (!/^\\/match\\//.test(window.location.pathname)) focusForgeNavigate("/game");
+  if (!/^\/match\//.test(window.location.pathname)) focusForgeNavigate("/game");
   $("restart").textContent="↩ Exit mission";
 
   if(document.documentElement.requestFullscreen) {
@@ -1972,7 +1972,7 @@ function enterMissionMode() {
 function exitMissionMode() {
 
   document.body.classList.remove("mission-mode");
-  if (window.location.pathname === "/game" || /^\\/match\\//.test(window.location.pathname)) focusForgeNavigate("/");
+  if (window.location.pathname === "/game" || /^\/match\//.test(window.location.pathname)) focusForgeNavigate("/");
   $("restart").textContent="↩ Level map";
 
   if(document.fullscreenElement && document.exitFullscreen) {
@@ -2057,7 +2057,7 @@ window.focusForgeStartRoomLevel = (worldIndex, levelIndex, startAt = null) => {
   const matchPath = window.location.pathname;
   stop();
   exitMissionMode();
-  if (/^\\/match\\//.test(matchPath)) focusForgeNavigate(matchPath, true);
+  if (/^\/match\//.test(matchPath)) focusForgeNavigate(matchPath, true);
   render();
   start(startAt);
 };
@@ -2729,7 +2729,7 @@ if (incomingChallenge) {
           joined_at: new Date().toISOString()
         });
         updateRoomUI();
-        if (/^\\/match\\//.test(window.location.pathname)) focusForgeNavigate("/match/" + room.code, true);
+        if (/^\/match\//.test(window.location.pathname)) focusForgeNavigate("/match/" + room.code, true);
         else focusForgeNavigate("/room/" + room.code);
         startLobbyElapsedClock();
         roomText(room.isPublic ? "You are in a public match. Waiting for players..." : "Connected! Share the room code with your friends.");
@@ -2859,7 +2859,7 @@ if (incomingChallenge) {
 
  
   async function restoreRoomFromUrl() {
-    const match = window.location.pathname.match(/^\\/(room|match)\\/([A-HJ-NP-Z2-9]{6})\\/?$/);
+    const match = window.location.pathname.match(/^\/(room|match)\/([A-HJ-NP-Z2-9]{6})\/?$/);
     if (!match || !currentUser || room.channel) return;
     const code = match[2];
     try {
