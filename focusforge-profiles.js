@@ -43,10 +43,28 @@
    profile={display_name,avatar:selectedAvatar,theme,badge};applyTheme(theme);preview();$p("profileHeaderChip").textContent=selectedAvatar+" "+display_name;status("Profile saved! Your public profile is ready.");
   }catch(error){console.error(error);status(error.message||"Could not save. Run the PR #57 SQL setup first.",true);}finally{button.disabled=false;}
  }
- function open(){if(!window.FocusForgeAccount?.user){status("Sign in to customize your profile.");$p("showAuth")?.click();return;}const modal=$p("profileOverlay");modal.classList.add("show");modal.setAttribute("aria-hidden","false");renderAvatars();renderOptions();preview();load();}
+ function setTab(name){
+  document.querySelectorAll("[data-profile-tab]").forEach(function(button){const active=button.dataset.profileTab===name;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
+  document.querySelectorAll("[data-profile-panel]").forEach(function(panel){panel.hidden=panel.dataset.profilePanel!==name;});
+ }
+ function refreshStats(){
+  const target=$p("profileStatsSnapshot");if(!target)return;
+  const ids=[["Total stars","stars"],["Best score","best"],["Current score","currentScore"],["Accuracy","accuracy"],["Total XP","xpTotal"],["Current rank","xpRank"],["Campaign progress","clearedCount"]];
+  target.replaceChildren();
+  ids.forEach(function(pair){const source=$p(pair[1]);const card=document.createElement("div");card.className="profile-stat-card";const title=document.createElement("span");title.textContent=pair[0];const value=document.createElement("strong");value.textContent=source&&source.textContent.trim()?source.textContent.trim():"—";card.append(title,value);target.appendChild(card);});
+ }
+ function mountDashboardSections(){
+  const guild=$p("rpgHub"),guildSlot=$p("profileGuildSlot"),fallback=$p("profileGuildFallback");
+  if(guild&&guildSlot){guildSlot.appendChild(guild);guild.hidden=false;if(fallback)fallback.hidden=true;}
+  const settings=$p("accessibilityPanel"),settingsSlot=$p("profileSettingsSlot");
+  if(settings&&settingsSlot)settingsSlot.appendChild(settings);
+ }
+ function open(){if(!window.FocusForgeAccount?.user){status("Sign in to view your profile.");$p("showAuth")?.click();return;}const modal=$p("profileOverlay");mountDashboardSections();modal.classList.add("show");modal.setAttribute("aria-hidden","false");setTab("guild");renderAvatars();renderOptions();preview();refreshStats();load();}
  function close(){$p("profileOverlay").classList.remove("show");$p("profileOverlay").setAttribute("aria-hidden","true");}
  $p("editProfileBtn")?.addEventListener("click",open);$p("closeProfileBtn")?.addEventListener("click",close);$p("closeProfileBtn2")?.addEventListener("click",close);
- $p("profileOverlay")?.addEventListener("click",e=>{if(e.target===$p("profileOverlay"))close();});$p("saveProfileBtn")?.addEventListener("click",save);
+ $p("profileOverlay")?.addEventListener("click",e=>{if(e.target===$p("profileOverlay"))close();});
+ document.querySelectorAll("[data-profile-tab]").forEach(function(button){button.addEventListener("click",function(){setTab(button.dataset.profileTab);if(button.dataset.profileTab==="stats")refreshStats();});});
+ $p("saveProfileBtn")?.addEventListener("click",save);
  ["profileDisplayName","profileTheme","profileBadge"].forEach(id=>$p(id)?.addEventListener("input",preview));
  window.addEventListener("focusforge:account-ready",load);window.FocusForgeProfiles=Object.freeze({load,open,close,getProfile:()=>({...profile})});
  if(window.FocusForgeAccount?.user)load();
