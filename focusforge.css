@@ -863,3 +863,21 @@ select,
   }
   .tile { min-height:60px; }
 }
+
+/* Tabbed player profile dashboard */
+.profile-dashboard{width:min(900px,100%);max-height:min(90vh,900px);overflow-y:auto;text-align:left}
+.profile-dashboard-tabs{display:flex;gap:7px;overflow-x:auto;padding:12px 0 14px;margin:10px 0;border-bottom:1px solid rgba(148,163,184,.25);scrollbar-width:thin}
+.profile-dashboard-tab{flex:0 0 auto;min-height:48px;padding:10px 14px;border:1px solid rgba(148,163,184,.25);border-radius:12px;background:#101d35;color:#dbeafe;font:inherit;font-size:.9rem;font-weight:750;cursor:pointer}
+.profile-dashboard-tab.active{border-color:var(--cyan);background:rgba(103,232,249,.13);color:#fff}
+.profile-dashboard-tab:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.profile-dashboard-content{min-height:260px}
+.profile-dashboard-panel[hidden]{display:none!important}
+.profile-dashboard-panel h3{margin:10px 0 16px}
+.profile-stats-snapshot{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.profile-stat-card{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid rgba(148,163,184,.22);border-radius:13px;background:#101d35}
+.profile-stat-card span{color:var(--muted);font-size:.9rem}
+.profile-stat-card strong{font-size:1.35rem;color:#fff}
+.profile-dashboard #rpgHub{margin:0;display:block}
+.profile-dashboard #accessibilityPanel{margin:0}
+.profile-dashboard .profile-modal-heading{position:sticky;top:-1px;z-index:3;padding:4px 0 10px;background:var(--modal,#101a30)}
+@media(max-width:650px){.profile-dashboard{width:100%;max-height:94vh;padding:16px}.profile-dashboard-tabs{margin-left:-2px;margin-right:-2px}.profile-dashboard-tab{font-size:16px;padding:10px 12px}.profile-dashboard-content{min-height:200px}.profile-stats-snapshot{grid-template-columns:repeat(2,minmax(0,1fr))}}
