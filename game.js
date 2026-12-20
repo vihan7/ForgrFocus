@@ -171,6 +171,7 @@ function updateAccountUI() {
         : "Welcome back!";
 
     $("showAuth").hidden = true;
+    $("lobbySignInBtn").hidden = true;
     $("showMultiplayer").hidden = false;
     $("logoutBtn").hidden = false;
     $("viewLeaderboard").hidden = false;
@@ -188,6 +189,7 @@ function updateAccountUI() {
     $("welcomeHeading").textContent = "Ready, player one?";
 
     $("showAuth").hidden = false;
+    $("lobbySignInBtn").hidden = false;
     $("showMultiplayer").hidden = true;
     $("multiplayerPanel").classList.remove("show");
     $("logoutBtn").hidden = true;
@@ -2868,7 +2870,7 @@ if (incomingChallenge) {
       if (!data) throw new Error("This room no longer exists or has expired.");
       let options = { roomId: data.id, isPublic: !!data.is_public, status: data.status,
         countdownStartedAt: data.countdown_started_at, joinedAt: data.created_at };
-      if (data.is_public) {
+      if (data.is_public && data.status !== "started") {
         const { data: membership, error: membershipError } = await supabaseClient.rpc("join_public_room");
         if (membershipError) throw membershipError;
         if (membership?.room_code !== code) throw new Error("Your public room is no longer available.");
