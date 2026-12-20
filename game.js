@@ -2725,7 +2725,8 @@ if (incomingChallenge) {
           joined_at: new Date().toISOString()
         });
         updateRoomUI();
-        focusForgeNavigate("/room/" + room.code);
+        if (/^\\/match\\//.test(window.location.pathname)) focusForgeNavigate("/match/" + room.code, true);
+        else focusForgeNavigate("/room/" + room.code);
         startLobbyElapsedClock();
         roomText(room.isPublic ? "You are in a public match. Waiting for players..." : "Connected! Share the room code with your friends.");
         if (room.isPublic) refreshPublicLobby();
@@ -2873,7 +2874,10 @@ if (incomingChallenge) {
           countdownStartedAt: membership.countdown_started_at };
       }
       await connectToRoom(code, data.host_user_id, data.host_user_id === currentUser.id, options);
-      if (match[1] === "match" || data.status === "started") focusForgeNavigate("/match/" + code, true);
+      if (match[1] === "match" || data.status === "started") {
+        focusForgeNavigate("/match/" + code, true);
+        setTimeout(() => window.focusForgeStartRoomLevel?.(0, 0, Date.now() + 3000), 700);
+      }
     } catch (error) {
       console.warn("Room URL restore failed:", error);
       roomText(error.message || "Could not reopen this room. Return home and join again.");
