@@ -912,3 +912,13 @@ main.ff-dashboard-main{max-width:none;margin:0;padding:0}
 body.route-game .ff-app-sidebar,body.route-lobby .ff-app-sidebar,body.route-match .ff-app-sidebar{display:none}
 body.route-game .ff-app-shell,body.route-match .ff-app-shell{display:block}
 body.route-game .ff-app-main,body.route-match .ff-app-main{padding:0}
+
+/* Shared content-page layout */
+.ff-dashboard-main.content-page,.ff-dashboard-main.seo-page{max-width:none;margin:0;padding:0}
+.ff-dashboard-main .content-header{display:none!important}
+.ff-dashboard-main .seo-nav{display:none!important}
+.ff-dashboard-main.content-page>article,.ff-dashboard-main.seo-page>article{width:min(100%,1050px);margin:8px auto 0;padding:clamp(20px,3vw,34px);border:1px solid rgba(103,232,249,.18);border-radius:24px;background:rgba(18,28,51,.92);box-shadow:0 12px 34px rgba(0,0,0,.18)}
+.ff-dashboard-main.content-page h1,.ff-dashboard-main.seo-page h1{font-size:clamp(2rem,4vw,3rem);line-height:1.1}
+.ff-dashboard-main.content-page h2,.ff-dashboard-main.seo-page h2{margin-top:26px}
+.ff-dashboard-main.content-page a,.ff-dashboard-main.seo-page a{color:var(--cyan)}
+@media(max-width:680px){.ff-dashboard-main.content-page>article,.ff-dashboard-main.seo-page>article{padding:18px;border-radius:18px}}
