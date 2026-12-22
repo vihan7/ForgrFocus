@@ -150,6 +150,8 @@ function updateAccountUI() {
         : "Welcome back!";
 
     $("showAuth").hidden = true;
+    const studentLink = document.getElementById("studentStuffNav");
+    if (studentLink) studentLink.hidden = false;
     $("lobbySignInBtn").hidden = true;
     $("showMultiplayer").hidden = false;
     $("logoutBtn").hidden = false;
@@ -168,6 +170,8 @@ function updateAccountUI() {
     $("welcomeHeading").textContent = "Ready, player one?";
 
     $("showAuth").hidden = false;
+    const studentLink = document.getElementById("studentStuffNav");
+    if (studentLink) studentLink.hidden = true;
     $("lobbySignInBtn").hidden = false;
     $("showMultiplayer").hidden = true;
     $("multiplayerPanel").classList.remove("show");
