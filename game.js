@@ -2016,6 +2016,9 @@ function finish(success) {
 
   let dailyBonusXp = 0;
 
+  const rewardedAdButton = $("watchRewardedAdBtn");
+  if (rewardedAdButton) rewardedAdButton.hidden = true;
+
   if(success) {
 
     const stars =
@@ -2150,6 +2153,8 @@ function finish(success) {
         ? "Unlock World 2 ➜"
         : hasNext() ? "Next level ➜" : "Campaign complete";
 
+    if (rewardedAdButton) rewardedAdButton.hidden = false;
+
     $("status").textContent="Level cleared! Star rating saved.";
     $("status").className="status good";
 
@@ -2196,6 +2201,40 @@ function finish(success) {
   } else {
     $("continue").disabled = false;
     $("close").hidden = false;
+  }
+
+  if (rewardedAdButton && !rewardedAdButton.dataset.bound) {
+    rewardedAdButton.dataset.bound = "true";
+    rewardedAdButton.addEventListener("click", () => {
+      if (typeof window.initializeAndOpenPlayer !== "function") {
+        $("resultText").textContent += " The ad player is still loading. Please try again in a moment.";
+        return;
+      }
+      rewardedAdButton.disabled = true;
+      rewardedAdButton.textContent = "Loading ad…";
+      const options = {
+        apiKey: "5a4db0c5-0000-4000-8000-5a4db0c50001",
+        injectionElementId: "applixir-ad-container",
+        adStatusCallbackFn: (status) => {
+          if (status?.type === "complete") {
+            rewardedAdButton.textContent = "✓ Ad completed";
+          }
+        },
+        adErrorCallbackFn: (error) => {
+          console.error("AppLixir ad error:", error?.getError?.()?.data || error);
+          rewardedAdButton.disabled = false;
+          rewardedAdButton.textContent = "▶ Watch an ad";
+          $("resultText").textContent += " The ad could not be loaded. You can continue playing.";
+        }
+      };
+      try {
+        window.initializeAndOpenPlayer(options);
+      } catch (error) {
+        console.error("AppLixir launch error:", error);
+        rewardedAdButton.disabled = false;
+        rewardedAdButton.textContent = "▶ Watch an ad";
+      }
+    });
   }
 
   $("overlay").classList.add("show");
