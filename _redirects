@@ -1,5 +1,8 @@
+/studentstuff /studentstuff/ 301
+/studentstuff/study-timer /studentstuff/study-timer/ 301
+/studentstuff/exam-countdown /studentstuff/exam-countdown/ 301
+/studentstuff/study-planner /studentstuff/study-planner/ 301
+/studentstuff/progress /studentstuff/progress/ 301
 /game /index.html 200
 /room/* /index.html 200
 /match/* /index.html 200
-/studentstuff /studentstuff/index.html 200
-/studentstuff/* /studentstuff/index.html 200
