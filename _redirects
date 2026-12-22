@@ -1,3 +1,5 @@
 /game /index.html 200
 /room/* /index.html 200
 /match/* /index.html 200
+/studentstuff /studentstuff/index.html 200
+/studentstuff/* /studentstuff/index.html 200
