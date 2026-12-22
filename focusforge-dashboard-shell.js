@@ -10,7 +10,12 @@ main.parentNode.insertBefore(shell,main);shell.append(sidebar,content);content.a
 sidebar.querySelector('[data-action="multiplayer"]').addEventListener("click",()=>document.getElementById("showMultiplayer")?.click());
 sidebar.querySelector('[data-action="leaderboard"]').addEventListener("click",()=>document.getElementById("viewLeaderboard")?.click());
 sidebar.querySelector('[data-action="profile"]').addEventListener("click",()=>document.getElementById("editProfileBtn")?.click());
-const student=sidebar.querySelector("#ffAppStudentLink");const sync=()=>{student.hidden=!window.FocusForgeAccount?.user;};
+const student=sidebar.querySelector("#ffAppStudentLink");
+const sync=()=>{student.hidden=!window.FocusForgeAccount?.user;};
 window.addEventListener("focusforge:account-changed",sync);window.addEventListener("focusforge:account-ready",sync);sync();
+if(!window.FocusForgeAccount && window.supabase){
+ const authClient=window.supabase.createClient("https://vrtwvzatlnymtuqvzevj.supabase.co","sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA");
+ authClient.auth.getSession().then(({data})=>{student.hidden=!data?.session?.user;}).catch(()=>{student.hidden=true;});
+}
 sidebar.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{const target=document.querySelector(a.getAttribute("href"));if(target){e.preventDefault();target.scrollIntoView({behavior:"smooth",block:"start"});}}));
 })();
