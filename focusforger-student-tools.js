@@ -2,7 +2,7 @@
 "use strict";
 const SUPABASE_URL="https://vrtwvzatlnymtuqvzevj.supabase.co";
 const SUPABASE_KEY="sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA";
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const client=window.FocusForgeSupabase||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const KEY="ff-student-tools-v2";
 const $=id=>document.getElementById(id);
 let state={sessions:0,minutes:0,days:[],tasks:[],examName:"",examDate:""};
@@ -49,7 +49,7 @@ function renderStats(){const stats=$("ffStats");if(!stats)return;stats.innerHTML
 function shareCard(){const c=document.createElement("canvas");c.width=1000;c.height=560;const x=c.getContext("2d");const grad=x.createLinearGradient(0,0,1000,560);grad.addColorStop(0,"#24242b");grad.addColorStop(1,"#090909");x.fillStyle=grad;x.fillRect(0,0,1000,560);x.fillStyle="#dedee2";x.font="bold 34px system-ui";x.fillText("FOCUSFORGER · STUDY REPORT",60,80);x.fillStyle="#fff";x.font="bold 62px system-ui";x.fillText(state.sessions+" focus sessions",60,205);x.font="42px system-ui";x.fillText(state.minutes+" focus minutes",60,285);x.fillText(streak()+" day streak",60,365);x.fillStyle="#ffd43b";x.font="bold 30px system-ui";x.fillText("Build your own study rhythm · focusforger.com",60,480);card=c;$("ffPreview").replaceChildren(c);c.style.maxWidth="100%";c.style.borderRadius="14px";$("ffDownload").hidden=false;}
 function downloadCard(){if(!card)return;card.toBlob(blob=>{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="focusforger-study-report.png";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});}
 async function start(){
- try{const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session?.user){$("ffRoot").innerHTML='<div class="ff-lock"><div class="ff-lock-icon">🔒</div><h1>Student Stuff is for members</h1><p class="ff-muted">Create a free FocusForger account or sign in to access your student workspace.</p><a class="ff-btn primary" href="/?studentstuff=1">Sign in or create account</a><p><a href="/">← Back to FocusForge</a></p></div>';return;}const user=data.session.user;const username=user.user_metadata?.username||user.email?.split("@")[0]||"Player";shell(username);client.auth.onAuthStateChange((_event,session)=>{if(!session?.user)location.replace("/");});}catch(e){$("ffRoot").innerHTML='<div class="ff-lock"><h1>Could not verify your account</h1><p class="ff-muted">Please return to FocusForge and sign in again.</p><a class="ff-btn primary" href="/">Return to FocusForge</a></div>';console.error(e);}
+ try{const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session?.user){$("ffRoot").innerHTML='<div class="ff-lock"><div class="ff-lock-icon">🔒</div><h1>Student Stuff is for members</h1><p class="ff-muted">Create a free FocusForger account or sign in to access your student workspace.</p><a class="ff-btn primary" href="/?studentstuff=1">Sign in or create account</a><p><a href="/">← Back to FocusForge</a></p></div>';return;}const user=data.session.user;const username=user.user_metadata?.username||user.email?.split("@")[0]||"Player";shell(username);client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"&&!session?.user)location.replace("/");});}catch(e){$("ffRoot").innerHTML='<div class="ff-lock"><h1>Could not verify your account</h1><p class="ff-muted">Please return to FocusForge and sign in again.</p><a class="ff-btn primary" href="/">Return to FocusForge</a></div>';console.error(e);}
 }
 start();
 })();
