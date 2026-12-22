@@ -131,27 +131,6 @@ function hideAuth() {
   if (!$("showAuth").hidden) $("showAuth").focus();
 }
 
-function setLazarMode(enabled) {
-  lazarMode = enabled;
-  lazarVerified = !!sessionStorage.getItem(LAZAR_TOKEN_KEY);
-
-  $("emailInput").hidden = enabled;
-  $("lazarVerifyBox").hidden = !enabled || lazarVerified;
-  $("usernameInput").hidden = enabled && !lazarVerified;
-  $("passwordInput").hidden = enabled && !lazarVerified;
-  $("signupHelp").hidden = enabled && !lazarVerified;
-  $("signupBtn").hidden = enabled && !lazarVerified;
-  $("loginBtn").hidden = enabled && !lazarVerified;
-  $("lazarModeBtn").textContent = enabled
-    ? "← Regular player signup"
-    : "🏫 Lazar Student";
-
-  if (enabled && !lazarVerified) {
-    authMessage.textContent =
-      "Answer the Lazar question first. You will not need an email address.";
-  }
-}
-
 /* =========================================
    ACCOUNT UI
 ========================================= */
@@ -197,12 +176,9 @@ function updateAccountUI() {
     $("editProfileBtn").hidden = true;
     $("profileHeaderChip").hidden = true;
 
-    // Restore the complete signed-out auth options. Google username setup
-    // can hide the Lazar button while a Google account is being completed.
-    // If that account is then logged out, make Lazar Student available again.
+    // Restore the standard signed-out auth options.
     $("googleUsernameSetup").hidden = true;
     $("googleBtn").hidden = false;
-    $("lazarModeBtn").hidden = false;
     $("emailAuthFields").hidden = true;
     $("emailAuthToggle").hidden = false;
     $("emailAuthToggle").textContent = "Continue with Email";
@@ -261,17 +237,7 @@ async function loadCurrentUsername(user) {
 
   if (!currentUser || currentUser.id !== user.id) return;
 
-  // Lazar accounts use their username as the local part of this internal email.
-  // This is a safe fallback if their profile row is temporarily unavailable.
-  const lazarUsername = user.email?.toLowerCase().endsWith("@lazar.focusforge.invalid")
-    ? user.email.split("@")[0]
-    : null;
-
-  currentUsername =
-    profile?.username ||
-    user.user_metadata?.username ||
-    lazarUsername ||
-    null;
+  currentUsername = profile?.username || user.user_metadata?.username || null;
 
   // Detect Google sign-ins from both Supabase metadata and identity records.
   const isGoogleUser =
@@ -285,7 +251,6 @@ async function loadCurrentUsername(user) {
   if (needsGoogleUsername) {
     $("googleUsernameSetup").hidden = false;
     $("googleBtn").hidden = true;
-    $("lazarModeBtn").hidden = true;
     $("emailInput").hidden = true;
     $("usernameInput").hidden = true;
     $("passwordInput").hidden = true;
@@ -296,7 +261,6 @@ async function loadCurrentUsername(user) {
   } else {
     $("googleUsernameSetup").hidden = true;
     $("googleBtn").hidden = false;
-    $("lazarModeBtn").hidden = false;
     $("emailInput").hidden = false;
     $("usernameInput").hidden = false;
     $("passwordInput").hidden = false;
@@ -378,70 +342,6 @@ $("hideMultiplayer").onclick = () => {
   }
 };
 
-$("lazarModeBtn").onclick = () => {
-  const enableLazarMode = !lazarMode;
-  if (enableLazarMode) {
-    // A session-stored token may already be consumed or expired.
-    // Always start a fresh Lazar verification when entering this mode.
-    sessionStorage.removeItem(LAZAR_TOKEN_KEY);
-    lazarVerified = false;
-    $("emailAuthFields").hidden = false;
-    $("emailAuthToggle").setAttribute("aria-expanded", "true");
-    $("emailAuthToggle").textContent = "Hide Email Sign-in";
-  }
-  setLazarMode(enableLazarMode);
-  if (lazarMode && !lazarVerified) $("lazarAnswerInput").focus();
-  else if (lazarMode) $("usernameInput").focus();
-  else $("emailInput").focus();
-};
-
-$("verifyLazarBtn").onclick = async () => {
-  if (!requireLegalConsent()) return;
-  if (!(await verifyTurnstile())) return;
-  const answer = $("lazarAnswerInput").value;
-
-  if (!answer.trim()) {
-    authMessage.textContent = "Enter your answer first.";
-    $("lazarAnswerInput").focus();
-    return;
-  }
-
-  $("verifyLazarBtn").disabled = true;
-  authMessage.textContent = "Checking your answer...";
-
-  try {
-    const { data, error } = await supabaseClient.functions.invoke(
-      "smooth-action",
-      { body: { answer } }
-    );
-
-    if (error) throw error;
-    if (!data?.success || !data?.token) {
-      authMessage.textContent =
-        data?.message || "That answer wasn't accepted. Please try again.";
-      return;
-    }
-
-    sessionStorage.setItem(LAZAR_TOKEN_KEY, data.token);
-    lazarVerified = true;
-    $("lazarVerifyBox").hidden = true;
-    $("usernameInput").hidden = false;
-    $("passwordInput").hidden = false;
-    $("signupHelp").hidden = false;
-    $("signupBtn").hidden = false;
-    $("loginBtn").hidden = true;
-    authMessage.textContent =
-      "Answer accepted! Now choose a username and password. No email is required.";
-    $("usernameInput").focus();
-  } catch (error) {
-    console.error("Lazar verification error:", error);
-    authMessage.textContent =
-      error.message || "Verification couldn't be completed. Please try again.";
-  } finally {
-    $("verifyLazarBtn").disabled = false;
-  }
-};
-
 /* =========================================
    GOOGLE SIGN IN
 ========================================= */
@@ -520,7 +420,6 @@ $("saveGoogleUsernameBtn").onclick = async () => {
     currentUsername = profile.username;
     $("googleUsernameSetup").hidden = true;
     $("googleBtn").hidden = false;
-    $("lazarModeBtn").hidden = false;
     $("emailInput").hidden = false;
     $("usernameInput").hidden = false;
     $("passwordInput").hidden = false;
@@ -765,7 +664,6 @@ $("logoutBtn").onclick = async () => {
   lazarMode = false;
   lazarVerified = false;
   sessionStorage.removeItem(LAZAR_TOKEN_KEY);
-  $("lazarAnswerInput").value = "";
   $("googleUsernameChoice").value = "";
   $("authPanel").classList.remove("show");
 
