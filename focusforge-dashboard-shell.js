@@ -13,9 +13,14 @@ sidebar.querySelector('[data-action="profile"]').addEventListener("click",()=>do
 const student=sidebar.querySelector("#ffAppStudentLink");
 const sync=()=>{student.hidden=!window.FocusForgeAccount?.user;};
 window.addEventListener("focusforge:account-changed",sync);window.addEventListener("focusforge:account-ready",sync);sync();
-if(!window.FocusForgeAccount && window.supabase){
- const authClient=window.supabase.createClient("https://vrtwvzatlnymtuqvzevj.supabase.co","sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA");
- authClient.auth.getSession().then(({data})=>{student.hidden=!data?.session?.user;}).catch(()=>{student.hidden=true;});
+if(!window.FocusForgeAccount){
+ const checkSession=()=>{
+  if(!window.supabase)return;
+  const authClient=window.supabase.createClient("https://vrtwvzatlnymtuqvzevj.supabase.co","sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA");
+  authClient.auth.getSession().then(({data})=>{student.hidden=!data?.session?.user;}).catch(()=>{student.hidden=true;});
+ };
+ if(window.supabase)checkSession();
+ else{const sdk=document.createElement("script");sdk.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";sdk.onload=checkSession;sdk.onerror=()=>{student.hidden=true;};document.head.append(sdk);}
 }
 sidebar.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{const target=document.querySelector(a.getAttribute("href"));if(target){e.preventDefault();target.scrollIntoView({behavior:"smooth",block:"start"});}}));
 })();
