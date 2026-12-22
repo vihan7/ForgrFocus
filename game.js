@@ -3035,4 +3035,9 @@ if (incomingChallenge) {
   });
 })();
 
-checkSession();
+checkSession().then(() => {
+  if (new URLSearchParams(window.location.search).get("studentstuff") === "1") {
+    if (currentUser) window.location.replace("/studentstuff/");
+    else showAuth("Sign in or create a free account to open Student Stuff.");
+  }
+});
