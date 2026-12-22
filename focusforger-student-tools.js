@@ -9,7 +9,7 @@ let state={sessions:0,minutes:0,days:[],tasks:[],examName:"",examDate:""};
 try{state=Object.assign(state,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(_){}
 let seconds=1200,duration=1200,active=false,clock=null,deadline=0,card=null;
 const routes=[["/studentstuff/","⌂","Overview"],["/studentstuff/study-timer/","ϟ","Focus timer"],["/studentstuff/exam-countdown/","◎","Exam countdown"],["/studentstuff/study-planner/","▱","Study planner"],["/studentstuff/progress/","★","Progress"]];
-const route=location.pathname.replace(/\/$/,"")||"/studentstuff";
+const route=location.pathname||"/studentstuff/";
 const dateKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const streak=()=>{let n=0,d=new Date();if(!state.days.includes(dateKey(d)))d.setDate(d.getDate()-1);while(state.days.includes(dateKey(d))){n++;d.setDate(d.getDate()-1);}return n;};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
