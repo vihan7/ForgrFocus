@@ -177,9 +177,10 @@ Deno.serve(async (req) => {
       if (!subject || !message) return json({ success: false, message: "A subject and message are required." }, 400);
 
       const { data: preferences, error: preferencesError } = await adminDb.from("email_preferences")
-        .select("user_id").eq("marketing_opt_in", true);
+        .select("user_id,trustpilot_invited_at").eq("marketing_opt_in", true);
       if (preferencesError) throw preferencesError;
-      const optedIds = new Set((preferences || []).map((row: any) => row.user_id));
+      const optedRows = new Map((preferences || []).map((row: any) => [row.user_id, row]));
+      const optedIds = new Set(optedRows.keys());
       const recipients: Array<{ id: string; email: string }> = [];
       for (let page = 1; page <= 20; page++) {
         const { data, error } = await adminDb.auth.admin.listUsers({ page, perPage: 1000 });
@@ -207,9 +208,11 @@ Deno.serve(async (req) => {
           unsubscribe_token_hash: tokenHash, updated_at: new Date().toISOString()
         }).eq("user_id", recipient.id);
         const unsubscribeUrl = "https://focusforger.com/email-preferences/?unsubscribe=" + encodeURIComponent(rawToken);
-        const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>${escapeHtml(subject)}</h2><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p><hr><p style="font-size:12px;color:#667085">You are receiving this optional announcement because you opted in to FocusForger updates. <a href="${unsubscribeUrl}">Unsubscribe</a>.</p></div>`;
+        const hasInvited = Boolean(optedRows.get(recipient.id)?.trustpilot_invited_at);
+        const reviewBlock = hasInvited ? "" : `<div style="margin:24px 0;padding:16px;background:#f3f6fb;border-radius:10px"><p>If you have a moment, you can share honest feedback about your experience with FocusForger. All feedback is welcome.</p><p><a href="https://www.trustpilot.com/review/focusforger.com" style="display:inline-block;padding:11px 16px;background:#123c63;color:#fff;text-decoration:none;border-radius:8px">Review FocusForger on Trustpilot</a></p></div>`;
+        const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>${escapeHtml(subject)}</h2><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>${reviewBlock}<hr><p style="font-size:12px;color:#667085">You are receiving this optional announcement because you opted in to FocusForger updates. <a href="${unsubscribeUrl}">Unsubscribe</a>.</p></div>`;
         let status = "sent", messageId: string | null = null, errorText: string | null = null;
-        try { messageId = await sendBrevo(recipient.email, subject, html); sent++; }
+        try { messageId = await sendBrevo(recipient.email, subject, html); sent++; if (!hasInvited) await adminDb.from("email_preferences").update({ trustpilot_invited_at: new Date().toISOString() }).eq("user_id", recipient.id); }
         catch (error) { status = "failed"; errorText = String(error).slice(0, 500); failed++; }
         await adminDb.from("email_events").insert({
           user_id: recipient.id, email: recipient.email, event_type: "announcement",
