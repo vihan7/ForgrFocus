@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "FocusForger",
+  "short_name": "FocusForger",
+  "description": "Play free focus, visual-search, and pattern puzzle challenges.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101a33",
+  "theme_color": "#101a33",
+  "categories": [
+    "games",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
