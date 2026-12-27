@@ -45,3 +45,9 @@ The `BREVO_SENDER_EMAIL` value must be an approved sender in Brevo. If using a s
 Announcements go only to accounts with explicit opt-in. The signup checkbox is optional and unchecked by default. Existing accounts and Google accounts can change their choice from the email preferences page. Lazar accounts and hidden `.invalid` addresses are excluded.
 
 Welcome emails are transactional and are attempted when a regular account signs in within 14 days of creation. A per-account database marker prevents repeated welcome messages.
+
+## 6. Enable one-time Trustpilot invitations
+
+Run the complete contents of `supabase/trustpilot_email_migration.sql` in the Supabase SQL Editor. This adds a per-user marker so a recipient receives the Trustpilot invitation only once, even if they receive later announcements.
+
+The Email Center links to the public FocusForger profile at `https://www.trustpilot.com/review/focusforger.com`. A live star rating is not fabricated or hardcoded; add an approved Trustpilot widget or API integration before displaying numeric rating data.
