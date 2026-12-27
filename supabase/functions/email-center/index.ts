@@ -126,6 +126,13 @@ Deno.serve(async (req) => {
       }
     }
 
+    if (action === "get_preferences") {
+      const { data: preference, error } = await adminDb.from("email_preferences")
+        .select("marketing_opt_in").eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+      return json({ success: true, marketing_opt_in: preference?.marketing_opt_in === true });
+    }
+
     if (action === "set_preferences") {
       if (typeof body.marketing_opt_in !== "boolean") return json({ success: false, message: "Choose whether to receive optional announcements." }, 400);
       const { error } = await adminDb.from("email_preferences").upsert({
