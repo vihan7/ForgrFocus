@@ -1,0 +1,8 @@
+(() => {
+"use strict";
+const URL="https://vrtwvzatlnymtuqvzevj.supabase.co",KEY="sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA",client=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+async function call(action,extra={}){const {data,error}=await client.functions.invoke("email-center",{body:Object.assign({action},extra)});if(error)throw new Error(data?.message||error.message);if(!data?.success)throw new Error(data?.message||"Request failed.");return data;}
+(async()=>{const token=new URLSearchParams(location.search).get("unsubscribe");if(token){try{const result=await call("unsubscribe",{token});$("prefStatus").textContent=result.message;}catch(e){$("prefStatus").textContent=e.message;}return;}try{const {data:{session}}=await client.auth.getSession();if(!session){$("prefStatus").textContent="Sign in to manage your email preferences. Return here after signing in.";return;}const result=await call("get_preferences");$("marketingOptIn").checked=result.marketing_opt_in===true;$("prefControls").hidden=false;$("prefStatus").textContent="Signed in as "+(session.user.email||"your account")+".";
+}catch(e){$("prefStatus").textContent=e.message;}})();
+$("savePreferences").addEventListener("click",async()=>{const button=$("savePreferences");button.disabled=true;$("prefStatus").textContent="Saving…";try{const result=await call("set_preferences",{marketing_opt_in:$("marketingOptIn").checked});$("prefStatus").textContent=result.marketing_opt_in?"You are subscribed to optional announcements.":"You are unsubscribed from optional announcements.";}catch(e){$("prefStatus").textContent=e.message;}finally{button.disabled=false;}});
+})();
