@@ -3,7 +3,7 @@
 const CACHE_NAME = "focusforger-pwa-v1";
 const APP_SHELL = [
   "/offline.html",
-  "/pwa-icon.svg",
+  "/favicon.ico",
   "/manifest.webmanifest",
   "/focusforge.css",
   "/focusforge-rpg.css",
