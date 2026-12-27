@@ -21,6 +21,8 @@ const validEmail = (value: unknown): value is string =>
   typeof value === "string" && value.length <= 254 &&
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
+const trustpilotFooter = `<p style="margin-top:18px;font-size:12px;color:#667085;text-align:center">Find FocusForger on <a href="https://www.trustpilot.com/review/focusforger.com" style="color:#123c63;text-decoration:underline">Trustpilot</a>.</p>`;
+
 async function sendBrevo(to: string, subject: string, htmlContent: string) {
   const apiKey = Deno.env.get("BREVO_API_KEY");
   const senderEmail = Deno.env.get("BREVO_SENDER_EMAIL");
@@ -113,7 +115,7 @@ Deno.serve(async (req) => {
 
       try {
         const username = escapeHtml(String(user.user_metadata?.username || "Player").slice(0, 20));
-        const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h1>Welcome to FocusForger, ${username}!</h1><p>Your account is ready. You can explore the campaign, track your progress, and challenge yourself with quick puzzle levels.</p><p><a href="https://focusforger.com/" style="display:inline-block;padding:12px 18px;background:#123c63;color:#fff;text-decoration:none;border-radius:8px">Play FocusForger</a></p><p style="font-size:12px;color:#667085">This is an account welcome message, not a marketing subscription.</p></div>`;
+        const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h1>Welcome to FocusForger, ${username}!</h1><p>Your account is ready. You can explore the campaign, track your progress, and challenge yourself with quick puzzle levels.</p><p><a href="https://focusforger.com/" style="display:inline-block;padding:12px 18px;background:#123c63;color:#fff;text-decoration:none;border-radius:8px">Play FocusForger</a></p><p style="font-size:12px;color:#667085">This is an account welcome message, not a marketing subscription.</p>${trustpilotFooter}</div>`;
         const messageId = await sendBrevo(user.email, "Welcome to FocusForger", html);
         await adminDb.from("email_events").insert({
           user_id: user.id, email: user.email, event_type: "welcome", status: "sent",
@@ -166,7 +168,7 @@ Deno.serve(async (req) => {
       const subject = typeof body.subject === "string" ? body.subject.trim().slice(0, 150) : "";
       const message = typeof body.message === "string" ? body.message.trim().slice(0, 5000) : "";
       if (!validEmail(to) || !subject || !message) return json({ success: false, message: "Enter a valid test email, subject, and message." }, 400);
-      const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>${escapeHtml(subject)}</h2><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p><hr><p style="font-size:12px;color:#667085">FocusForger test email.</p></div>`;
+      const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>${escapeHtml(subject)}</h2><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p><hr><p style="font-size:12px;color:#667085">FocusForger test email.</p>${trustpilotFooter}</div>`;
       const messageId = await sendBrevo(to, "[TEST] " + subject, html);
       return json({ success: true, messageId });
     }
@@ -210,7 +212,7 @@ Deno.serve(async (req) => {
         const unsubscribeUrl = "https://focusforger.com/email-preferences/?unsubscribe=" + encodeURIComponent(rawToken);
         const hasInvited = Boolean(optedRows.get(recipient.id)?.trustpilot_invited_at);
         const reviewBlock = hasInvited ? "" : `<div style="margin:24px 0;padding:16px;background:#f3f6fb;border-radius:10px"><p>If you have a moment, you can share honest feedback about your experience with FocusForger. All feedback is welcome.</p><p><a href="https://www.trustpilot.com/review/focusforger.com" style="display:inline-block;padding:11px 16px;background:#123c63;color:#fff;text-decoration:none;border-radius:8px">Review FocusForger on Trustpilot</a></p></div>`;
-        const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>${escapeHtml(subject)}</h2><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>${reviewBlock}<hr><p style="font-size:12px;color:#667085">You are receiving this optional announcement because you opted in to FocusForger updates. <a href="${unsubscribeUrl}">Unsubscribe</a>.</p></div>`;
+        const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>${escapeHtml(subject)}</h2><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>${reviewBlock}<hr><p style="font-size:12px;color:#667085">You are receiving this optional announcement because you opted in to FocusForger updates. <a href="${unsubscribeUrl}">Unsubscribe</a>.</p>${trustpilotFooter}</div>`;
         let status = "sent", messageId: string | null = null, errorText: string | null = null;
         try { messageId = await sendBrevo(recipient.email, subject, html); sent++; if (!hasInvited) await adminDb.from("email_preferences").update({ trustpilot_invited_at: new Date().toISOString() }).eq("user_id", recipient.id); }
         catch (error) { status = "failed"; errorText = String(error).slice(0, 500); failed++; }
