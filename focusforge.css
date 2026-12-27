@@ -929,3 +929,10 @@ body.route-game .ff-app-main,body.route-match .ff-app-main{padding:0}
 .ff-sidebar-trustpilot p{margin:0 0 8px;color:#dbeafe;font-size:.76rem;font-weight:800;line-height:1.35}
 .ff-sidebar-trustpilot .trustpilot-widget{min-height:52px;overflow:hidden}
 @media(max-width:680px){.ff-sidebar-trustpilot{display:none}}
+
+
+/* Trustpilot collector beside the welcome/profile greeting */
+.welcome-review-row{display:flex;align-items:center;justify-content:flex-start;gap:18px;flex-wrap:wrap}
+.welcome-review-row #welcomeHeading{margin:0}
+.welcome-trustpilot{width:220px;max-width:100%;min-height:52px;flex:0 1 220px;overflow:hidden}
+@media(max-width:680px){.welcome-review-row{gap:10px}.welcome-trustpilot{width:200px;flex-basis:200px}}
