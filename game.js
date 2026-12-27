@@ -280,6 +280,31 @@ async function loadCurrentUsername(user) {
   await window.loadCampaignProgress(user);
   if (!currentUser || currentUser.id !== user.id) return;
   updateAccountUI();
+
+  // Welcome messages are idempotent and only sent shortly after account creation.
+  // The Edge Function derives the recipient from the verified Supabase session.
+  try {
+    const { error: welcomeError } = await supabaseClient.functions.invoke("email-center", {
+      body: { action: "welcome" }
+    });
+    if (welcomeError) console.warn("Welcome email could not be queued:", welcomeError.message);
+  } catch (welcomeError) {
+    console.warn("Welcome email request failed:", welcomeError);
+  }
+
+  // The server checks the UID allowlist; no client-side role flag grants access.
+  const adminEmailLink = $("adminEmailNav");
+  if (adminEmailLink) {
+    adminEmailLink.hidden = true;
+    try {
+      const { data: access, error: accessError } = await supabaseClient.functions.invoke("email-center", {
+        body: { action: "status" }
+      });
+      adminEmailLink.hidden = !!accessError || access?.isAdmin !== true;
+    } catch (_) {
+      adminEmailLink.hidden = true;
+    }
+  }
   if (needsGoogleUsername) {
     $("googleUsernameSetup").hidden = false;
     showAuth("Choose a username to finish setting up your Google account.");
@@ -527,7 +552,7 @@ $("signupBtn").onclick = async () => {
     const { data, error } = await supabaseClient.auth.signUp({
       email,
       password,
-      options: { data: { username } }
+      options: { data: { username, marketing_opt_in: $("marketingOptIn")?.checked === true } }
     });
 
     if (error) {
