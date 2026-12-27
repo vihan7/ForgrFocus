@@ -1,9 +1,10 @@
 "use strict";
 
-const CACHE_NAME = "focusforger-pwa-v1";
+const CACHE_NAME = "focusforger-pwa-v2";
 const APP_SHELL = [
   "/offline.html",
   "/favicon.ico",
+  "/pwa-icon.svg",
   "/manifest.webmanifest",
   "/focusforge.css",
   "/focusforge-rpg.css",
