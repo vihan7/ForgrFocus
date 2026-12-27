@@ -936,3 +936,8 @@ body.route-game .ff-app-main,body.route-match .ff-app-main{padding:0}
 .welcome-review-row #welcomeHeading{margin:0}
 .welcome-trustpilot{width:220px;max-width:100%;min-height:52px;flex:0 1 220px;overflow:hidden}
 @media(max-width:680px){.welcome-review-row{gap:10px}.welcome-trustpilot{width:200px;flex-basis:200px}}
+
+
+/* PWA install action */
+#installAppBtn{white-space:nowrap;border-color:rgba(103,232,249,.45)}
+#installAppBtn[hidden]{display:none!important}
