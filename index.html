@@ -8,6 +8,13 @@
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://focusforger.com/">
 <link rel="icon" href="/favicon.ico" sizes="any" type="image/x-icon">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/pwa-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/pwa-icon.svg">
+<meta name="theme-color" content="#101a33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="FocusForge Quest – Free Online Focus &amp; Concentration Game">
 <meta property="og:description" content="Play a free online focus game with pattern puzzles, timed levels, five worlds, and a leaderboard. No download required.">
 <meta property="og:url" content="https://focusforger.com/">
@@ -63,6 +70,7 @@
     <span style="color:var(--cyan)">QUEST</span>
   </div>
   <div class="header-actions">
+    <button class="btn secondary" id="installAppBtn" type="button" hidden>⬇ Install App</button>
     <span class="badge">CAMPAIGN MODE</span>
     <div class="account-bar">
       <span id="accountStatus">Playing as guest — World 1 is free.</span>
@@ -533,6 +541,7 @@
 <script src="https://cdn.applixir.com/applixir.app.v6.1.0.js"></script>
 <script src="/puzzle-engine.js"></script>
 <script src="/game.js"></script>
+<script src="/pwa.js" defer></script>
 <script src="/focusforge-arcade.js"></script>
 <script src="/focusforge-profiles.js"></script>
 <script src="/focusforge-rpg.js"></script>
