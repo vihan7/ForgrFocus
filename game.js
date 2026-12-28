@@ -129,6 +129,12 @@ window.onTurnstileLoad = () => {
   renderTurnstileWidget();
 };
 
+// The Turnstile API may finish loading before this deferred app bundle.
+// If so, its onload callback has already fired; render immediately now.
+if (window.turnstile) {
+  window.onTurnstileLoad();
+}
+
 async function verifyTurnstile() {
   const verifiedAt = Number(sessionStorage.getItem(LOGIN_VERIFIED_KEY)) || 0;
   const stillVerified = verifiedAt > 0 && Date.now() - verifiedAt < 30 * 60 * 1000;
