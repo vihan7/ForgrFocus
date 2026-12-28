@@ -4,7 +4,6 @@
   const host = window.location.hostname.toLowerCase();
   const isLoginHost = host === "login.focusforger.com";
   const isDashboardHost = host === "dash.focusforger.com";
-  if (!isLoginHost && !isDashboardHost) return;
 
   function loginUrl(returnTo) {
     const url = new URL("https://login.focusforger.com/");
@@ -16,9 +15,20 @@
     window.location.replace(loginUrl(window.location.href));
   }
 
+  if (!isLoginHost && !isDashboardHost) {
+    // The existing View Profile button and sidebar entry now open the
+    // dedicated dashboard subdomain instead of the old in-page modal.
+    document.getElementById("editProfileBtn")?.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      window.location.assign("https://dash.focusforger.com/");
+    }, true);
+    return;
+  }
+
   if (isLoginHost) {
-    // Keep the dedicated login page open for new visitors. Existing sessions
-    // are redirected by game.js after their profile/Google username is checked.
+    // Existing sessions are redirected by game.js after profile and
+    // Google-username checks. New visitors see the dedicated auth screen.
     window.setTimeout(() => {
       const button = document.getElementById("showAuth");
       if (button && !window.FocusForgeAccount?.user) button.click();
