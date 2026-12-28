@@ -43,11 +43,13 @@
 }
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <link rel="stylesheet" href="/focusforge.css">
 <link rel="stylesheet" href="/focusforge-rpg.css">
 <link rel="stylesheet" href="/focusforger-student-tools.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://vrtwvzatlnymtuqvzevj.supabase.co" crossorigin>
+<link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
 
 
 <!-- Google Analytics 4 -->
@@ -540,17 +542,19 @@
   </div>
 </div>
 
+<!-- Load non-critical third-party widgets without blocking page rendering. -->
 <script async src="https://widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js"></script>
-<script src="https://cdn.applixir.com/applixir.app.v6.1.0.js"></script>
-<script src="/puzzle-engine.js"></script>
-<script src="/game.js"></script>
-<script src="/pwa.js" defer></script>
-<script src="/focusforge-arcade.js"></script>
-<script src="/focusforge-profiles.js"></script>
-<script src="/focusforge-rpg.js"></script>
-<script src="/focusforger-accessibility.js"></script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
-
-<script src="/focusforge-dashboard-shell.js"></script>
+<script async src="https://cdn.applixir.com/applixir.app.v6.1.0.js"></script>
+<!-- Defer the ordered game bundle until HTML parsing is complete. Keep dependency order. -->
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="/puzzle-engine.js"></script>
+<script defer src="/game.js"></script>
+<script defer src="/pwa.js"></script>
+<script defer src="/focusforge-arcade.js"></script>
+<script defer src="/focusforge-profiles.js"></script>
+<script defer src="/focusforge-rpg.js"></script>
+<script defer src="/focusforger-accessibility.js"></script>
+<script async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit"></script>
+<script defer src="/focusforge-dashboard-shell.js"></script>
 </body>
 </html>
