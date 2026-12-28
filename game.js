@@ -8,9 +8,62 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
   "sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA";
 
+// Share the Supabase session safely across FocusForger subdomains.
+// The legacy localStorage value is migrated once so existing players keep their sessions.
+const ffAuthCookie = {
+  read(name) {
+    const item = document.cookie.split("; ").find(part => part.startsWith(name + "="));
+    return item ? item.slice(name.length + 1) : "";
+  },
+  write(name, value, maxAge = 60 * 60 * 24 * 30) {
+    document.cookie = name + "=" + value + "; Domain=.focusforger.com; Path=/; Max-Age=" + maxAge + "; SameSite=Lax; Secure";
+  }
+};
+const ffSharedAuthStorage = {
+  getItem(key) {
+    const count = Number(ffAuthCookie.read("ff_auth_count")) || 0;
+    if (count > 0) {
+      const encoded = Array.from({ length: count }, (_, i) => ffAuthCookie.read("ff_auth_" + i)).join("");
+      try { return decodeURIComponent(encoded); } catch (_) { return null; }
+    }
+    try {
+      const legacy = localStorage.getItem(key);
+      if (legacy) {
+        this.setItem(key, legacy);
+        localStorage.removeItem(key);
+        return legacy;
+      }
+    } catch (_) {}
+    return null;
+  },
+  setItem(key, value) {
+    const encoded = encodeURIComponent(value);
+    const chunks = encoded.match(/.{1,3000}/g) || [""];
+    const oldCount = Number(ffAuthCookie.read("ff_auth_count")) || 0;
+    chunks.forEach((chunk, i) => ffAuthCookie.write("ff_auth_" + i, chunk));
+    for (let i = chunks.length; i < oldCount; i++) ffAuthCookie.write("ff_auth_" + i, "", 0);
+    ffAuthCookie.write("ff_auth_count", String(chunks.length));
+  },
+  removeItem(key) {
+    const count = Number(ffAuthCookie.read("ff_auth_count")) || 0;
+    for (let i = 0; i < Math.max(count, 8); i++) ffAuthCookie.write("ff_auth_" + i, "", 0);
+    ffAuthCookie.write("ff_auth_count", "", 0);
+    try { localStorage.removeItem(key); } catch (_) {}
+  }
+};
+
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_KEY
+  SUPABASE_KEY,
+  {
+    auth: {
+      storage: ffSharedAuthStorage,
+      storageKey: "sb-vrtwvzatlnymtuqvzevj-auth-token",
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    }
+  }
 );
 
 let currentUser = null;
@@ -111,7 +164,40 @@ function requireLegalConsent() {
   return true;
 }
 
+function getSafeAuthReturnTarget() {
+  const fallback = "https://dash.focusforger.com/";
+  const raw = new URLSearchParams(window.location.search).get("returnTo");
+  if (!raw) return fallback;
+  try {
+    const target = new URL(raw);
+    const allowed = new Set(["focusforger.com", "www.focusforger.com", "dash.focusforger.com"]);
+    return target.protocol === "https:" && allowed.has(target.hostname) ? target.href : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function getLoginPageUrl(returnTo = window.location.href) {
+  const url = new URL("https://login.focusforger.com/");
+  url.searchParams.set("returnTo", returnTo);
+  return url.href;
+}
+
+function getSupabaseAuthCallbackUrl() {
+  return getLoginPageUrl(getSafeAuthReturnTarget());
+}
+
+function redirectAfterLoginIfNeeded() {
+  if (window.location.hostname.toLowerCase() !== "login.focusforger.com" || !currentUser) return false;
+  window.location.replace(getSafeAuthReturnTarget());
+  return true;
+}
+
 function showAuth(message = "") {
+  if (window.location.hostname.toLowerCase() !== "login.focusforger.com") {
+    window.location.assign(getLoginPageUrl(window.location.href));
+    return;
+  }
   authOverlay.classList.add("show");
   authOverlay.setAttribute("aria-hidden", "false");
   authMessage.textContent = message;
@@ -276,6 +362,9 @@ async function loadCurrentUsername(user) {
   // Update the account label as soon as the username lookup finishes.
   // Campaign progress loading is independent and should not hold the label hostage.
   if (!needsGoogleUsername) updateAccountUI();
+  // On the dedicated login host, send authenticated players back only after
+  // Google username setup has been completed when it is required.
+  if (!needsGoogleUsername && redirectAfterLoginIfNeeded()) return;
 
   await window.loadCampaignProgress(user);
   if (!currentUser || currentUser.id !== user.id) return;
@@ -384,8 +473,7 @@ $("googleBtn").onclick = async () => {
   button.disabled = true;
   authMessage.textContent = "Connecting to Google...";
 
-  const redirectTo =
-    window.location.origin + window.location.pathname;
+  const redirectTo = getSupabaseAuthCallbackUrl();
 
   try {
 
@@ -457,6 +545,7 @@ $("saveGoogleUsernameBtn").onclick = async () => {
     $("signupHelp").hidden = false;
     updateAccountUI();
     authMessage.textContent = "Username saved! Welcome, " + currentUsername + ".";
+    redirectAfterLoginIfNeeded();
   } catch (error) {
     const msg = String(error?.message || error || "Could not save username.");
     authMessage.textContent = /duplicate|unique|profiles_username_lower_key/i.test(msg)
@@ -552,7 +641,10 @@ $("signupBtn").onclick = async () => {
     const { data, error } = await supabaseClient.auth.signUp({
       email,
       password,
-      options: { data: { username, marketing_opt_in: $("marketingOptIn")?.checked === true } }
+      options: {
+        data: { username, marketing_opt_in: $("marketingOptIn")?.checked === true },
+        emailRedirectTo: getSupabaseAuthCallbackUrl()
+      }
     });
 
     if (error) {
