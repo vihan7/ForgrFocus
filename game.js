@@ -1937,6 +1937,7 @@ function start(sharedStartAt = null) {
 
   if(!unlocked(wi,li) && !dailyChallengeMode) return;
 
+  window.FocusForgeLoading?.show?.("Building your next challenge…");
   enterMissionMode();
   const launchAsDailyChallenge=dailyChallengeMode;
   stop();lastLevelXpEarned=0;dailyChallengeMode=launchAsDailyChallenge;
@@ -1965,6 +1966,7 @@ function start(sharedStartAt = null) {
   $("start").textContent="Mission in progress…";
 
   puzzle();
+  window.FocusForgeLoading?.complete?.();
   const powerupLane = $("powerupLane");
   if (powerupLane) powerupLane.hidden = false;
   updatePowerupStatus();
@@ -2466,7 +2468,17 @@ if (incomingChallenge) {
     addXP:amount=>{const n=Math.max(0,Math.floor(Number(amount)||0));if(!n||!lastLevelXpEarned)return;save.xp+=n;lastLevelXpEarned=0;persist();stats();},
     isActive:()=>active,
     getDailyQuests:()=>{ensureDailyQuests();return dailyQuestDefinitions.map(def=>({...def,...save.dailyQuests[def.id]}));},
-    getRoundProgress:()=>roundsCompleted
+    getRoundProgress:()=>roundsCompleted,
+    endActiveSession:()=>{
+      if(!active)return false;
+      stop();
+      exitMissionMode();
+      persist();
+      $("overlay").classList.remove("show");
+      render();
+      $("status").textContent="Your mission ended because you left this tab. Your completed progress is saved.";
+      return true;
+    }
   });
 })(); // End game
 
@@ -2795,6 +2807,14 @@ if (incomingChallenge) {
     }
   }
 
+  window.focusForgeEndRoomSession = async () => {
+    if (!room.channel) return false;
+    await leaveRoom(false);
+    focusForgeNavigate("/");
+    roomText("Your room session ended because you left this tab.");
+    return true;
+  };
+
   function generateRoomCode() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const bytes = new Uint8Array(6);
@@ -3065,4 +3085,6 @@ checkSession().then(() => {
     if (currentUser) window.location.replace("/studentstuff/");
     else showAuth("Sign in or create a free account to open Student Stuff.");
   }
+}).catch(error => console.warn("FocusForger startup check:", error)).finally(() => {
+  window.dispatchEvent(new Event("focusforge:boot-ready"));
 });
