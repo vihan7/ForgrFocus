@@ -192,23 +192,41 @@ function requireLegalConsent() {
   return true;
 }
 
-function getSafeAuthReturnTarget() {
-  const fallback = "https://dash.focusforger.com/";
-  const raw = new URLSearchParams(window.location.search).get("returnTo");
-  if (!raw) return fallback;
-  try {
-    const target = new URL(raw);
-    const allowed = new Set(["focusforger.com", "www.focusforger.com", "dash.focusforger.com"]);
-    return target.protocol === "https:" && allowed.has(target.hostname) ? target.href : fallback;
-  } catch (_) {
-    return fallback;
+const AUTH_RETURN_FALLBACK = "https://dash.focusforger.com/";
+const AUTH_RETURN_HOSTS = new Set([
+  "focusforger.com",
+  "www.focusforger.com",
+  "dash.focusforger.com"
+]);
+
+// Normalize return URLs and safely unwrap older nested login URLs.
+// Never allow login.focusforger.com to become its own return destination.
+function normalizeAuthReturnTarget(candidate) {
+  let value = candidate || AUTH_RETURN_FALLBACK;
+  for (let depth = 0; depth < 100; depth++) {
+    try {
+      const target = new URL(value);
+      if (target.protocol !== "https:") return AUTH_RETURN_FALLBACK;
+      if (AUTH_RETURN_HOSTS.has(target.hostname)) return target.href;
+      if (target.hostname !== "login.focusforger.com") return AUTH_RETURN_FALLBACK;
+      value = target.searchParams.get("returnTo");
+      if (!value) return AUTH_RETURN_FALLBACK;
+    } catch (_) {
+      return AUTH_RETURN_FALLBACK;
+    }
   }
+  return AUTH_RETURN_FALLBACK;
+}
+
+function getSafeAuthReturnTarget() {
+  const raw = new URLSearchParams(window.location.search).get("returnTo");
+  return normalizeAuthReturnTarget(raw);
 }
 
 function getLoginPageUrl(stage = "/turnstile", returnTo = window.location.href) {
   const safeStage = stage === "/credentials" ? "/credentials" : "/turnstile";
   const url = new URL("https://login.focusforger.com" + safeStage);
-  url.searchParams.set("returnTo", returnTo);
+  url.searchParams.set("returnTo", normalizeAuthReturnTarget(returnTo));
   return url.href;
 }
 
@@ -492,12 +510,18 @@ async function checkSession() {
    AUTH BUTTONS
 ========================================= */
 
-$("showAuth").onclick = () => {
+function beginLoginFlow() {
+  if (window.location.hostname.toLowerCase() === "login.focusforger.com") {
+    // The login subdomain's automatic sign-in-button click must open the
+    // existing overlay, not wrap login.focusforger.com inside returnTo again.
+    showAuth();
+    return;
+  }
   window.location.assign(getLoginPageUrl("/turnstile", window.location.href));
-};
-$("lobbySignInBtn").onclick = () => {
-  window.location.assign(getLoginPageUrl("/turnstile", window.location.href));
-};
+}
+
+$("showAuth").onclick = beginLoginFlow;
+$("lobbySignInBtn").onclick = beginLoginFlow;
 $("hideAuth").onclick = hideAuth;
 $("authCloseX").onclick = hideAuth;
 authOverlay.addEventListener("click", event => {
