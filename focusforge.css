@@ -944,3 +944,19 @@ body.route-game .ff-app-main,body.route-match .ff-app-main{padding:0}
 
 /* Keep compact dashboard navigation controls comfortably tappable on touch screens. */
 @media(max-width:680px){.ff-app-nav{gap:8px}.ff-app-nav a,.ff-app-nav button{min-height:48px;min-width:48px;padding:10px 12px;font-size:16px}}
+
+/* Mobile layout safeguards: prevent wide content from expanding the page. */
+html,body { max-width:100%; }
+body { overflow-x:clip; }
+main,.ff-app-shell,.ff-app-content,.ff-app-main,.ff-dashboard-main,
+.layout,.panel,.tip,.content-page,.content-page article { min-width:0; }
+img,video,iframe,svg,canvas { max-width:100%; }
+pre,code { overflow-wrap:anywhere; }
+@media(max-width:740px) {
+  .ff-app-main,.ff-dashboard-main { width:100%; }
+  .ff-dashboard-main .layout,
+  .ff-dashboard-main .panel,
+  .ff-dashboard-main .tip { min-width:0; max-width:100%; }
+  .ff-app-nav { max-width:100%; }
+  .ff-app-sidebar-bottom a { min-height:48px; display:flex; align-items:center; }
+}
