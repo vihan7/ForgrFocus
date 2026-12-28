@@ -478,6 +478,9 @@ async function checkSession() {
 $("showAuth").onclick = () => {
   window.location.assign(getLoginPageUrl("/turnstile", window.location.href));
 };
+$("lobbySignInBtn").onclick = () => {
+  window.location.assign(getLoginPageUrl("/turnstile", window.location.href));
+};
 $("hideAuth").onclick = hideAuth;
 $("authCloseX").onclick = hideAuth;
 authOverlay.addEventListener("click", event => {
