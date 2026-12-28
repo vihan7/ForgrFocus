@@ -14,6 +14,13 @@
 
 <link rel="apple-touch-icon" href="/favicon.ico">
 <meta name="theme-color" content="#101a33">
+<script>
+  (function () {
+    var host = window.location.hostname.toLowerCase();
+    if (host === "login.focusforger.com") document.documentElement.dataset.ffHost = "login";
+    else if (host === "dash.focusforger.com") document.documentElement.dataset.ffHost = "dashboard";
+  })();
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -120,12 +127,24 @@
 <nav class="site-nav" aria-label="Main navigation"><a href="#game">Play</a><a href="/how-to-play/">How to Play</a><a href="/focus-games/">Puzzle Guides</a><a href="/studentstuff/" id="studentStuffNav" hidden>📚 Student Stuff</a><a href="/admin/email/" id="adminEmailNav" hidden>✉ Email Center</a><a href="/about/">About</a><a href="https://aboutdeveloper.focusforger.com/">Developer</a><a href="/contact/">Contact</a></nav>
 
 <div class="auth-overlay" id="authOverlay" aria-hidden="true">
+  <aside class="auth-page-brand" aria-label="About FocusForger accounts">
+    <a class="auth-page-wordmark" href="https://focusforger.com/"><span class="auth-page-mark">F</span><span>FOCUSFORGER<small>PLAYER ACCOUNT</small></span></a>
+    <div class="auth-page-kicker">YOUR NEXT RUN STARTS HERE</div>
+    <h1>One account.<br><span>Every adventure.</span></h1>
+    <p>Sign in to keep your campaign moving, customize your player profile, and meet other players.</p>
+    <ul>
+      <li><span>✦</span> Keep your campaign progress together</li>
+      <li><span>✦</span> Earn XP and customize your profile</li>
+      <li><span>✦</span> Join multiplayer rooms and challenges</li>
+    </ul>
+    <a class="auth-page-backlink" href="https://focusforger.com/">← Back to FocusForger</a>
+  </aside>
 <section class="auth-panel" id="authPanel" role="dialog" aria-modal="true" aria-labelledby="authDialogTitle">
   <div class="auth-modal-heading">
-    <h2 id="authDialogTitle">🔐 Player account</h2>
+    <h2 id="authDialogTitle">Welcome back, player</h2>
     <button class="auth-close" id="authCloseX" type="button" aria-label="Close sign-in window">×</button>
   </div>
-  <p>Sign in or create an account to unlock Worlds 2–5.</p>
+  <p>Sign in or create your free account to continue your FocusForger adventure.</p>
 
   <div class="turnstile-wrap">
     <div id="turnstileWidget" aria-label="Security verification"></div>
@@ -587,5 +606,6 @@
 <script defer src="/focusforge-dashboard-shell.js"></script>
 <script defer src="/focusforge-loading.js"></script>
 <script defer src="/focusforge-session.js"></script>
+<script defer src="/focusforge-subdomains.js"></script>
 </body>
 </html>
