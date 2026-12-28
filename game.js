@@ -82,14 +82,43 @@ const TURNSTILE_SITE_KEY = "0x4AAAAAAGea6qsplIvXVbbN";
 let turnstileWidgetId = null;
 let turnstileToken = "";
 let turnstileApiReady = false;
+let turnstileVerificationInProgress = false;
+const LOGIN_VERIFIED_KEY = "focusforger-login-turnstile-verified-at";
+
+async function completeLoginTurnstile(token) {
+  if (turnstileVerificationInProgress || !token) return;
+  turnstileVerificationInProgress = true;
+  turnstileToken = "";
+  authMessage.textContent = "Verifying your security check…";
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "verify_turnstile",
+      { body: { token } }
+    );
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.message || "Security check failed. Please try again.");
+    sessionStorage.setItem(LOGIN_VERIFIED_KEY, String(Date.now()));
+    authMessage.textContent = "Verified. Opening your account sign-in…";
+    window.location.replace(getLoginPageUrl("/credentials", getSafeAuthReturnTarget()));
+  } catch (error) {
+    console.error("Turnstile verification error:", error);
+    authMessage.textContent = error?.message || "Security check failed. Please try again.";
+    if (window.turnstile && turnstileWidgetId !== null) {
+      window.turnstile.reset(turnstileWidgetId);
+    }
+  } finally {
+    turnstileVerificationInProgress = false;
+  }
+}
 
 function renderTurnstileWidget() {
-  if (!turnstileApiReady || !window.turnstile || turnstileWidgetId !== null ||
+  if (document.documentElement.dataset.ffStep !== "turnstile" ||
+      !turnstileApiReady || !window.turnstile || turnstileWidgetId !== null ||
       !authOverlay.classList.contains("show")) return;
   turnstileWidgetId = window.turnstile.render("#turnstileWidget", {
     sitekey: TURNSTILE_SITE_KEY,
     theme: "dark",
-    callback: token => { turnstileToken = token; },
+    callback: token => { completeLoginTurnstile(token); },
     "expired-callback": () => { turnstileToken = ""; },
     "error-callback": () => { turnstileToken = ""; }
   });
@@ -101,31 +130,12 @@ window.onTurnstileLoad = () => {
 };
 
 async function verifyTurnstile() {
-  if (!turnstileToken) {
-    authMessage.textContent = "Please complete the Cloudflare security check first.";
-    $("turnstileWidget")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    return false;
-  }
-
-  const token = turnstileToken;
-  turnstileToken = "";
-  try {
-    const { data, error } = await supabaseClient.functions.invoke(
-      "verify_turnstile",
-      { body: { token } }
-    );
-    if (error) throw error;
-    if (!data?.success) throw new Error(data?.message || "Security check failed. Please try again.");
-    return true;
-  } catch (error) {
-    console.error("Turnstile verification error:", error);
-    authMessage.textContent = error.message || "Security check failed. Please try again.";
-    return false;
-  } finally {
-    if (window.turnstile && turnstileWidgetId !== null) {
-      window.turnstile.reset(turnstileWidgetId);
-    }
-  }
+  const verifiedAt = Number(sessionStorage.getItem(LOGIN_VERIFIED_KEY)) || 0;
+  const stillVerified = verifiedAt > 0 && Date.now() - verifiedAt < 30 * 60 * 1000;
+  if (stillVerified) return true;
+  authMessage.textContent = "Your security check has expired. Please complete it again.";
+  window.location.replace(getLoginPageUrl("/turnstile", getSafeAuthReturnTarget()));
+  return false;
 }
 
 const $ = id => document.getElementById(id);
@@ -153,6 +163,7 @@ focusForgeNavigate(window.location.pathname, true);
 const authPanel = $("authPanel");
 const authOverlay = $("authOverlay");
 const authMessage = $("authMessage");
+configureLoginStep();
 
 function requireLegalConsent() {
   const checkbox = $("legalConsent");
@@ -177,25 +188,58 @@ function getSafeAuthReturnTarget() {
   }
 }
 
-function getLoginPageUrl(returnTo = window.location.href) {
-  const url = new URL("https://login.focusforger.com/");
+function getLoginPageUrl(stage = "/turnstile", returnTo = window.location.href) {
+  const safeStage = stage === "/credentials" ? "/credentials" : "/turnstile";
+  const url = new URL("https://login.focusforger.com" + safeStage);
   url.searchParams.set("returnTo", returnTo);
   return url.href;
 }
 
 function getSupabaseAuthCallbackUrl() {
-  return getLoginPageUrl(getSafeAuthReturnTarget());
+  return getLoginPageUrl("/credentials", getSafeAuthReturnTarget());
+}
+
+function configureLoginStep() {
+  if (window.location.hostname.toLowerCase() !== "login.focusforger.com") return;
+  const url = new URL(window.location.href);
+  const isCallback = url.searchParams.has("code") ||
+    /access_token=|error=/.test(url.hash);
+  const step = url.pathname === "/credentials" ? "credentials" : "turnstile";
+  if (step === "credentials" && !isCallback) {
+    const verifiedAt = Number(sessionStorage.getItem(LOGIN_VERIFIED_KEY)) || 0;
+    if (!verifiedAt || Date.now() - verifiedAt >= 30 * 60 * 1000) {
+      window.location.replace(getLoginPageUrl("/turnstile", getSafeAuthReturnTarget()));
+      return;
+    }
+  }
+  document.documentElement.dataset.ffStep = step;
+  authOverlay.classList.add("show");
+  authOverlay.setAttribute("aria-hidden", "false");
+  if (step === "credentials") {
+    $("authDialogTitle").textContent = "Welcome back, player";
+    authPanel.querySelector(":scope > p").textContent =
+      "Sign in or create your free account to continue your FocusForger adventure.";
+    $("emailAuthFields").hidden = false;
+    $("emailAuthToggle").textContent = "Hide Email Sign-in";
+    $("emailAuthToggle").setAttribute("aria-expanded", "true");
+  } else {
+    $("authDialogTitle").textContent = "One quick security check";
+    authPanel.querySelector(":scope > p").textContent =
+      "Complete the Cloudflare security check to continue to sign in or create your account.";
+  }
 }
 
 function redirectAfterLoginIfNeeded() {
   if (window.location.hostname.toLowerCase() !== "login.focusforger.com" || !currentUser) return false;
+  if (window.location.pathname !== "/credentials" && window.location.pathname !== "/turnstile") return false;
+  sessionStorage.removeItem(LOGIN_VERIFIED_KEY);
   window.location.replace(getSafeAuthReturnTarget());
   return true;
 }
 
 function showAuth(message = "") {
   if (window.location.hostname.toLowerCase() !== "login.focusforger.com") {
-    window.location.assign(getLoginPageUrl(window.location.href));
+    window.location.assign(getLoginPageUrl("/turnstile", window.location.href));
     return;
   }
   authOverlay.classList.add("show");
@@ -431,7 +475,9 @@ async function checkSession() {
    AUTH BUTTONS
 ========================================= */
 
-$("showAuth").onclick = () => { const loginUrl = new URL("https://login.focusforger.com/"); loginUrl.searchParams.set("returnTo", "https://focusforger.com/"); window.location.assign(loginUrl.href); };
+$("showAuth").onclick = () => {
+  window.location.assign(getLoginPageUrl("/turnstile", window.location.href));
+};
 $("hideAuth").onclick = hideAuth;
 $("authCloseX").onclick = hideAuth;
 authOverlay.addEventListener("click", event => {
@@ -656,6 +702,7 @@ $("signupBtn").onclick = async () => {
     }
 
     if (data.session && data.user) {
+      sessionStorage.removeItem(LOGIN_VERIFIED_KEY);
       currentUser = data.user;
       currentUsername = username;
       updateAccountUI();
@@ -729,6 +776,7 @@ $("loginBtn").onclick = async () => {
       return;
     }
 
+    sessionStorage.removeItem(LOGIN_VERIFIED_KEY);
     currentUser = data.user;
     currentUsername = null;
 
