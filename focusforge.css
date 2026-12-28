@@ -1301,6 +1301,11 @@ html[data-ff-host="dashboard"] #profileOverlay.show {
 }
 
 
+/* Login pages are not game sessions: never let the game loading curtain cover auth. */
+html[data-ff-host="login"] #ffLoadingScreen {
+  display:none!important;
+}
+
 /* Two-stage login flow: security verification first, account credentials second. */
 html[data-ff-host="login"][data-ff-step="turnstile"] .auth-panel .legal-consent,
 html[data-ff-host="login"][data-ff-step="turnstile"] .auth-panel .google-btn,
