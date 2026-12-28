@@ -21,6 +21,10 @@
       host === "dash.focusforger.com" ? "dashboard" : "";
     if (mode) {
       document.documentElement.dataset.ffHost = mode;
+      if (mode === "login") {
+        document.documentElement.dataset.ffStep =
+          window.location.pathname === "/credentials" ? "credentials" : "turnstile";
+      }
       var robots = document.querySelector('meta[name="robots"]');
       if (robots) robots.setAttribute("content", "noindex,nofollow");
       document.title = mode === "login"
@@ -158,6 +162,7 @@
     <div id="turnstileWidget" aria-label="Security verification"></div>
     <p class="turnstile-help">Complete the security check before signing in or creating an account.</p>
   </div>
+  <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
 
   <label class="legal-consent" for="legalConsent">
     <input id="legalConsent" type="checkbox">
@@ -200,7 +205,6 @@
     <button class="btn secondary" id="hideAuth">Close</button>
   </div>
 
-  <div class="auth-message" id="authMessage" role="status"></div>
   <p class="auth-support-link" style="margin:10px 0 0;text-align:center;font-size:11px;color:var(--muted);">Student? <a href="/contact/">Click Here to get Support</a></p>
   </div>
 </section>
