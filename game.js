@@ -431,7 +431,7 @@ async function checkSession() {
    AUTH BUTTONS
 ========================================= */
 
-$("showAuth").onclick = () => showAuth();
+$("showAuth").onclick = () => { const loginUrl = new URL("https://login.focusforger.com/"); loginUrl.searchParams.set("returnTo", "https://focusforger.com/"); window.location.assign(loginUrl.href); };
 $("hideAuth").onclick = hideAuth;
 $("authCloseX").onclick = hideAuth;
 authOverlay.addEventListener("click", event => {
