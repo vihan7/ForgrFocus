@@ -10,3 +10,6 @@
 /privacy/ /about/privacy/ 301
 /terms /about/terms-conditions/ 301
 /terms/ /about/terms-conditions/ 301
+/about/developer https://aboutdeveloper.focusforger.com/ 301
+/about/developer/ https://aboutdeveloper.focusforger.com/ 301
+/about/developer/* https://aboutdeveloper.focusforger.com/:splat 301
