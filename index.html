@@ -17,8 +17,16 @@
 <script>
   (function () {
     var host = window.location.hostname.toLowerCase();
-    if (host === "login.focusforger.com") document.documentElement.dataset.ffHost = "login";
-    else if (host === "dash.focusforger.com") document.documentElement.dataset.ffHost = "dashboard";
+    var mode = host === "login.focusforger.com" ? "login" :
+      host === "dash.focusforger.com" ? "dashboard" : "";
+    if (mode) {
+      document.documentElement.dataset.ffHost = mode;
+      var robots = document.querySelector('meta[name="robots"]');
+      if (robots) robots.setAttribute("content", "noindex,nofollow");
+      document.title = mode === "login"
+        ? "Sign in to FocusForger | Player Account"
+        : "Player Dashboard | FocusForger";
+    }
   })();
 </script>
 <meta name="mobile-web-app-capable" content="yes">
