@@ -62,9 +62,38 @@
 </script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1023596095338849"
      crossorigin="anonymous"></script>
+<style>
+/* Instant first-paint loading screen */
+#ffLoadingScreen{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 18%,#243d70 0%,#101a33 42%,#070b17 100%);color:#f8fbff;opacity:1;visibility:visible;transition:opacity .32s ease,visibility .32s ease}
+#ffLoadingScreen.ff-loading-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.ff-loader-card{width:min(440px,100%);text-align:center;padding:34px 28px;border:1px solid rgba(103,232,249,.24);border-radius:28px;background:linear-gradient(155deg,rgba(22,39,70,.94),rgba(9,16,32,.96));box-shadow:0 24px 90px rgba(0,0,0,.48),0 0 55px rgba(103,232,249,.09)}
+.ff-loader-mark{width:76px;height:76px;display:grid;place-items:center;margin:0 auto 18px;border-radius:24px;background:linear-gradient(135deg,#a5b4fc,#67e8f9 62%,#f9a8d4);color:#081225;font-size:2.6rem;font-weight:1000;box-shadow:0 0 38px rgba(103,232,249,.24);animation:ff-loader-float 1.8s ease-in-out infinite}
+.ff-loader-eyebrow{color:#67e8f9;font-size:.7rem;font-weight:950;letter-spacing:3px}
+.ff-loader-title{margin:10px 0 7px;font-size:clamp(1.7rem,7vw,2.25rem);font-weight:1000;letter-spacing:.04em}
+.ff-loader-subtitle{margin:0;color:#aebfda;font-size:.92rem}
+.ff-loader-track{height:10px;margin:26px 0 11px;overflow:hidden;border-radius:99px;background:#263653;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+.ff-loader-fill{width:8%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#818cf8,#67e8f9,#f0abfc);box-shadow:0 0 18px rgba(103,232,249,.65);transition:width .24s ease}
+.ff-loader-meta{display:flex;justify-content:space-between;color:#91a6c8;font-size:.76rem;font-weight:800}
+.ff-loader-tip{min-height:22px;margin:19px 0 0;color:#d5e4fa;font-size:.82rem}
+@keyframes ff-loader-float{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.ff-loader-mark{animation:none}#ffLoadingScreen,.ff-loader-fill{transition:none}}
+</style>
 </head>
 
 <body>
+
+<div id="ffLoadingScreen" role="status" aria-live="polite" aria-label="Loading FocusForger">
+  <div class="ff-loader-card">
+    <div class="ff-loader-mark" aria-hidden="true">F</div>
+    <div class="ff-loader-eyebrow">FOCUSFORGE QUEST</div>
+    <h1 class="ff-loader-title">FORGE YOUR FOCUS</h1>
+    <p class="ff-loader-subtitle" id="ffLoaderMessage">Preparing your adventure…</p>
+    <div class="ff-loader-track" aria-hidden="true"><div class="ff-loader-fill" id="ffLoaderFill"></div></div>
+    <div class="ff-loader-meta"><span id="ffLoaderStatus">Warming up the puzzle engine</span><span id="ffLoaderPercent">8%</span></div>
+    <p class="ff-loader-tip" id="ffLoaderTip">Every great run starts with one focused move.</p>
+  </div>
+</div>
+
 
 <main>
 
