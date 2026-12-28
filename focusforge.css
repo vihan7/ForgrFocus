@@ -943,4 +943,4 @@ body.route-game .ff-app-main,body.route-match .ff-app-main{padding:0}
 #installAppBtn[hidden]{display:none!important}
 
 /* Keep compact dashboard navigation controls comfortably tappable on touch screens. */
-@media(max-width:680px){.ff-app-nav a,.ff-app-nav button{min-height:48px;min-width:48px;padding:10px 12px;font-size:16px}}
+@media(max-width:680px){.ff-app-nav{gap:8px}.ff-app-nav a,.ff-app-nav button{min-height:48px;min-width:48px;padding:10px 12px;font-size:16px}}
