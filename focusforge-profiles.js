@@ -59,7 +59,7 @@
   const settings=$p("accessibilityPanel"),settingsSlot=$p("profileSettingsSlot");
   if(settings&&settingsSlot)settingsSlot.appendChild(settings);
  }
- function open(){if(!window.FocusForgeAccount?.user){const login=new URL("https://login.focusforger.com/");login.searchParams.set("returnTo","https://dash.focusforger.com/");window.location.replace(login.href);return;}if(window.location.hostname!=="dash.focusforger.com"){window.location.assign("https://dash.focusforger.com/");return;}const modal=$p("profileOverlay");mountDashboardSections();modal.classList.add("show");modal.setAttribute("aria-hidden","false");setTab("guild");renderAvatars();renderOptions();preview();refreshStats();load();}
+ function open(){if(window.location.hostname!=="dash.focusforger.com"){window.location.assign("https://dash.focusforger.com/");return;}if(!window.FocusForgeAccount?.user){return;}const modal=$p("profileOverlay");mountDashboardSections();modal.classList.add("show");modal.setAttribute("aria-hidden","false");setTab("guild");renderAvatars();renderOptions();preview();refreshStats();load();}
  function close(){$p("profileOverlay").classList.remove("show");$p("profileOverlay").setAttribute("aria-hidden","true");}
  $p("editProfileBtn")?.addEventListener("click",open);$p("closeProfileBtn")?.addEventListener("click",close);$p("closeProfileBtn2")?.addEventListener("click",close);
  $p("profileOverlay")?.addEventListener("click",e=>{if(e.target===$p("profileOverlay"))close();});
