@@ -1,3 +1,5 @@
+/turnstile /index.html 200
+/credentials /index.html 200
 /studentstuff /studentstuff/ 301
 /studentstuff/study-timer /studentstuff/study-timer/ 301
 /studentstuff/exam-countdown /studentstuff/exam-countdown/ 301
