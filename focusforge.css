@@ -1214,3 +1214,90 @@ html[data-ff-host="login"] #ffLoadingScreen,
 html[data-ff-host="dashboard"] #ffLoadingScreen {
   display:none!important;
 }
+
+
+/* Dedicated subdomain layouts: show only the page belonging to this host. */
+html[data-ff-host="login"] body {
+  min-height:100vh;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 18% 12%,#233b68 0%,#101a30 38%,#070c18 100%);
+}
+html[data-ff-host="login"] body > :not(#authOverlay) {
+  display:none!important;
+}
+html[data-ff-host="login"] #authOverlay,
+html[data-ff-host="login"] #authOverlay.show {
+  position:fixed;
+  inset:0;
+  z-index:50000;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(360px,500px);
+  align-items:center;
+  justify-items:center;
+  gap:clamp(36px,7vw,110px);
+  width:100%;
+  min-height:100vh;
+  margin:0;
+  padding:clamp(24px,6vw,90px);
+  overflow-y:auto;
+  background:
+    radial-gradient(ellipse at 20% 30%,rgba(66,105,174,.2),transparent 48%),
+    linear-gradient(135deg,rgba(7,12,24,.98),rgba(12,22,41,.98));
+  backdrop-filter:none;
+}
+html[data-ff-host="login"] #authOverlay:not(.show) {
+  display:grid!important;
+}
+html[data-ff-host="login"] .auth-page-brand {
+  width:min(100%,560px);
+  max-width:560px;
+  margin:auto;
+}
+html[data-ff-host="login"] .auth-panel {
+  width:100%;
+  max-width:500px;
+  margin:auto;
+}
+html[data-ff-host="login"] .auth-page-wordmark {
+  color:#f5f7ff;
+}
+html[data-ff-host="login"] .auth-panel .auth-support-link {
+  margin-top:16px!important;
+}
+html[data-ff-host="dashboard"] body {
+  min-height:100vh;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 50% 0%,#1b3157,#080e1b 70%);
+}
+html[data-ff-host="dashboard"] body > :not(#profileOverlay) {
+  display:none!important;
+}
+html[data-ff-host="dashboard"] #profileOverlay {
+  display:none;
+}
+html[data-ff-host="dashboard"] #profileOverlay.show {
+  display:grid!important;
+}
+@media(max-width:820px) {
+  html[data-ff-host="login"] body {overflow:auto}
+  html[data-ff-host="login"] #authOverlay,
+  html[data-ff-host="login"] #authOverlay.show {
+    grid-template-columns:minmax(0,520px);
+    align-content:center;
+    justify-items:stretch;
+    gap:22px;
+    padding:28px 18px;
+  }
+  html[data-ff-host="login"] .auth-page-brand {margin:0 auto}
+}
+@media(max-width:560px) {
+  html[data-ff-host="login"] #authOverlay,
+  html[data-ff-host="login"] #authOverlay.show {
+    align-content:start;
+    gap:18px;
+    padding:18px 12px;
+  }
+  html[data-ff-host="login"] .auth-page-brand h1 {
+    font-size:2.15rem;
+  }
+}
