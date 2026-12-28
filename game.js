@@ -119,8 +119,18 @@ function renderTurnstileWidget() {
     sitekey: TURNSTILE_SITE_KEY,
     theme: "dark",
     callback: token => { completeLoginTurnstile(token); },
-    "expired-callback": () => { turnstileToken = ""; },
-    "error-callback": () => { turnstileToken = ""; }
+    "expired-callback": () => {
+      turnstileToken = "";
+      authMessage.textContent = "The security check expired. Please try again.";
+    },
+    "error-callback": errorCode => {
+      turnstileToken = "";
+      const code = String(errorCode || "unknown");
+      console.error("Cloudflare Turnstile widget error:", code);
+      authMessage.textContent =
+        "The security check could not load (error " + code +
+        "). Please refresh and try again. If it continues, contact support.";
+    }
   });
 }
 
