@@ -1222,9 +1222,7 @@ html[data-ff-host="login"] body {
   overflow:hidden;
   background:radial-gradient(ellipse at 18% 12%,#233b68 0%,#101a30 38%,#070c18 100%);
 }
-html[data-ff-host="login"] body > :not(#authOverlay) {
-  display:none!important;
-}
+/* Keep the main wrapper visible; hide its non-login sections instead. */
 html[data-ff-host="login"] #authOverlay,
 html[data-ff-host="login"] #authOverlay.show {
   position:fixed;
