@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#101a33">
+  <title>Turnstile Connection Test | FocusForger</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 28px 16px; display: grid; place-items: center; color: #f5f7ff; background: radial-gradient(ellipse at 50% 12%, #243d70, #101a33 48%, #070b17 100%); }
+    main { width: min(620px, 100%); padding: 28px; border: 1px solid rgba(103,232,249,.25); border-radius: 22px; background: rgba(9,16,32,.96); box-shadow: 0 24px 80px rgba(0,0,0,.4); }
+    h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 5vw, 2rem); }
+    .lead { margin: 0 0 24px; color: #b8c8e4; line-height: 1.5; }
+    .status { display: grid; grid-template-columns: 1fr auto; gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(151,177,220,.16); }
+    .status span:first-child { color: #c4d2e9; }
+    .value { color: #f4c96b; font-weight: 750; text-align: right; overflow-wrap: anywhere; }
+    .value.ok { color: #86efac; }
+    .value.bad { color: #fca5a5; }
+    .challenge { margin: 22px 0; min-height: 100px; padding: 18px; border: 1px solid rgba(103,232,249,.2); border-radius: 14px; background: rgba(5,12,25,.62); display: grid; place-items: center; }
+    #widget { min-height: 65px; min-width: 0; }
+    .note { color: #9fb2d3; font-size: .9rem; line-height: 1.5; }
+    button { margin-top: 12px; padding: 11px 16px; border: 0; border-radius: 10px; background: linear-gradient(90deg,#818cf8,#67e8f9); color: #071225; font-weight: 800; cursor: pointer; }
+    a { color: #67e8f9; }
+    code { color: #bdefff; overflow-wrap: anywhere; }
+  </style>
+  <script>
+    function setStatus(id, value, kind) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = value;
+      el.className = "value" + (kind ? " " + kind : "");
+    }
+    window.onTurnstileDiagnosticLoad = function () {
+      setStatus("api", "Loaded", "ok");
+      if (!window.turnstile || typeof window.turnstile.render !== "function") {
+        setStatus("api", "Loaded, but render() is missing", "bad");
+        return;
+      }
+      setStatus("api", "Ready", "ok");
+      try {
+        window.__ffDiagnosticWidgetId = window.turnstile.render("#widget", {
+          sitekey: "0x4AAAAAAGea6qsplIvXVbbN",
+          theme: "light",
+          callback: function () {
+            setStatus("result", "Challenge passed", "ok");
+            setStatus("hint", "Cloudflare challenge completed successfully.", "ok");
+          },
+          "error-callback": function (code) {
+            var error = String(code || "unknown");
+            setStatus("result", "Error " + error, "bad");
+            setStatus("hint", "Cloudflare reported a widget error. Share this code: " + error, "bad");
+          },
+          "expired-callback": function () {
+            setStatus("result", "Expired — retry the check", "bad");
+            setStatus("hint", "The challenge expired before it was completed.", "bad");
+          },
+          "unsupported-callback": function () {
+            setStatus("result", "Browser not supported", "bad");
+            setStatus("hint", "This browser cannot run the Turnstile challenge. Try a current version of another browser.", "bad");
+          }
+        });
+        setStatus("render", "Render called", "ok");
+      } catch (error) {
+        setStatus("render", "Failed: " + (error && error.message ? error.message : String(error)), "bad");
+        setStatus("result", "Could not create widget", "bad");
+        setStatus("hint", "The browser threw an error while creating the widget.", "bad");
+      }
+    };
+    window.addEventListener("DOMContentLoaded", function () {
+      setStatus("page", "Ready", "ok");
+      var widget = document.getElementById("widget");
+      var observer = new MutationObserver(function () {
+        var frames = widget.querySelectorAll("iframe").length;
+        setStatus("frame", frames ? frames + " iframe(s) inserted" : "No iframe present", frames ? "ok" : "");
+      });
+      observer.observe(widget, { childList: true, subtree: true });
+      setTimeout(function () {
+        if (document.getElementById("api").textContent === "Waiting…") {
+          setStatus("api", "No callback received", "bad");
+          setStatus("hint", "The Cloudflare API did not finish initializing. A browser extension, DNS filter, firewall, or network rule may be blocking it.", "bad");
+        } else if (document.getElementById("result").textContent === "Waiting for challenge…") {
+          setStatus("hint", "The widget was requested. If no challenge appears, the iframe or challenge connection may be blocked.", "bad");
+        }
+      }, 12000);
+    });
+  </script>
+</head>
+<body>
+  <main>
+    <h1>FocusForger security-check test</h1>
+    <p class="lead">This temporary page tests whether Cloudflare Turnstile can load on <code>login.focusforger.com</code>. It does not sign you in or send a verification token to FocusForger.</p>
+    <div class="status"><span>Diagnostic page</span><span class="value" id="page">Starting…</span></div>
+    <div class="status"><span>Cloudflare API</span><span class="value" id="api">Waiting…</span></div>
+    <div class="status"><span>Widget render call</span><span class="value" id="render">Waiting…</span></div>
+    <div class="status"><span>Challenge iframe</span><span class="value" id="frame">Waiting…</span></div>
+    <div class="status"><span>Challenge result</span><span class="value" id="result">Waiting for challenge…</span></div>
+    <div class="challenge"><div id="widget" aria-label="Cloudflare Turnstile diagnostic widget"></div></div>
+    <p class="note" id="hint">Loading the Cloudflare test. Results will appear here automatically; you do not need Developer Tools.</p>
+    <button type="button" onclick="location.reload()">Run test again</button>
+    <p class="note"><a href="https://focusforger.com/">Return to FocusForger</a></p>
+  </main>
+  <script async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileDiagnosticLoad&render=explicit" onerror="setStatus('api','Script request failed','bad');setStatus('hint','The browser could not download the Cloudflare API script. Check browser extensions, DNS filtering, antivirus web protection, or network restrictions.','bad')"></script>
+</body>
+</html>
