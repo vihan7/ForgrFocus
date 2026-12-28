@@ -1,11 +1,22 @@
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://focusforger.com",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json"
-};
+const allowedOrigins = new Set([
+  "https://focusforger.com",
+  "https://login.focusforger.com"
+]);
+
+function corsHeadersFor(origin: string) {
+  return {
+    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://focusforger.com",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+    "Content-Type": "application/json"
+  };
+}
 
 Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") || "";
+  const corsHeaders = corsHeadersFor(origin);
+
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -27,8 +38,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const origin = req.headers.get("origin") || "";
-    if (origin !== "https://focusforger.com") {
+    if (!allowedOrigins.has(origin)) {
       return new Response(JSON.stringify({ success: false, message: "Untrusted website origin." }), {
         status: 403,
         headers: corsHeaders
@@ -61,7 +71,8 @@ Deno.serve(async (req) => {
     }
 
     const result = await verifyResponse.json();
-    const valid = result.success === true && result.hostname === "focusforger.com";
+    const valid = result.success === true &&
+      ["focusforger.com", "login.focusforger.com"].includes(result.hostname);
 
     if (!valid) {
       console.warn("Turnstile rejected a token.", result["error-codes"] || []);
