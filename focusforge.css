@@ -1209,3 +1209,8 @@ html[data-ff-host="dashboard"] .profile-dashboard-content {
   }
   html[data-ff-host="dashboard"] .profile-dashboard-tab {flex-basis:calc(50% - 8px);font-size:.78rem}
 }
+
+html[data-ff-host="login"] #ffLoadingScreen,
+html[data-ff-host="dashboard"] #ffLoadingScreen {
+  display:none!important;
+}
