@@ -1,0 +1,26 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "FocusForger",
+    "identifier": "https://focusforger.com/"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:focusforger.com:website:focusforger",
+      "displayName": "FocusForger — Online Focus and Puzzle Game",
+      "type": "text/html",
+      "url": "https://focusforger.com/",
+      "description": "A free browser-based focus and pattern-puzzle game with timed challenges, multiple worlds, and a leaderboard.",
+      "capabilities": [
+        "Play browser-based focus and pattern puzzles",
+        "Read game instructions and puzzle guides",
+        "Access student study tools"
+      ],
+      "representativeQueries": [
+        "Where can I play a free browser-based focus puzzle game?",
+        "Find instructions for FocusForger puzzle challenges.",
+        "What free study tools are available on FocusForger?"
+      ]
+    }
+  ]
+}
