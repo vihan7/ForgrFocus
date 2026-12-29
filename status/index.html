@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#101a33">
+<title>System Status | FocusForger</title>
+<meta name="description" content="Check the reachability of FocusForger game services.">
+<style>
+:root{color-scheme:dark;--bg:#091020;--panel:#141e38;--line:#34476d;--text:#f5f7ff;--muted:#b0bdd8;--cyan:#67e8f9;--green:#6ee7b7;--red:#ff8294;--gold:#ffd166}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#283b70,#0b1122 65%);color:var(--text);font-family:system-ui,Segoe UI,sans-serif}
+main{width:min(820px,calc(100% - 32px));margin:0 auto;padding:48px 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:30px}
+.brand{font-size:1.15rem;font-weight:950;letter-spacing:.04em}.brand span{color:var(--cyan)}
+a{color:var(--cyan)}
+h1{font-size:clamp(2rem,6vw,3rem);margin:0 0 8px;letter-spacing:-.04em}
+p{color:var(--muted);line-height:1.6}
+.panel{padding:22px;border:1px solid rgba(103,232,249,.2);border-radius:22px;background:rgba(18,27,50,.92);box-shadow:0 16px 50px #0003}
+.overall{display:flex;align-items:center;gap:12px;margin:0 0 8px;font-weight:850;font-size:1.05rem}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 16px currentColor;flex:none}
+.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+.services{display:grid;gap:10px;margin-top:22px}
+.service{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 16px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#0b1428}
+.service strong{display:block}.service small{display:block;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.state{font-size:.78rem;font-weight:850;white-space:nowrap;color:var(--gold)}
+.state.ok{color:var(--green)}.state.bad{color:var(--red)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+button,.linkbtn{border:0;border-radius:999px;padding:11px 17px;font-weight:850;text-decoration:none;cursor:pointer}
+button{background:linear-gradient(100deg,#8fa4ff,#67e8f9);color:#0a1226}
+.linkbtn{background:#293958;color:var(--text);border:1px solid #ffffff18}
+.note{font-size:.82rem;margin-top:18px}
+footer{margin-top:24px;color:var(--muted);font-size:.82rem}
+@media(max-width:520px){main{padding:28px 0}.panel{padding:16px}.service{align-items:flex-start}.state{white-space:normal;text-align:right}}
+</style>
+</head>
+<body>
+<main>
+<header><a class="brand" href="https://focusforger.com/" style="text-decoration:none;color:var(--text)">FOCUSFORGER <span>STATUS</span></a><a href="https://focusforger.com/">← Back to game</a></header>
+<section>
+<h1>System status</h1>
+<p>Live reachability checks for the main FocusForger services.</p>
+</section>
+<section class="panel" aria-live="polite">
+<div class="overall"><span class="dot" id="overallDot"></span><span id="overallText">Checking services…</span></div>
+<p id="updated">The first check is running.</p>
+<div class="services" id="services">
+<div class="service"><div><strong>FocusForger website</strong><small>focusforger.com</small></div><span class="state">Checking…</span></div>
+</div>
+<div class="actions"><button id="refresh" type="button">Refresh status</button><a class="linkbtn" href="https://focusforger.com/contact/">Contact support</a></div>
+<p class="note">These checks confirm that each service can be reached from this page. They do not test sign-in, gameplay, database writes, or every feature. A green result does not guarantee that every function is working.</p>
+</section>
+<footer>FocusForger · <a href="https://aboutdeveloper.focusforger.com/">Meet the Developer</a></footer>
+</main>
+<script>
+(() => {
+  const services = [
+    {name:"Main game website",url:"https://focusforger.com/"},
+    {name:"Player login",url:"https://login.focusforger.com/"},
+    {name:"Player dashboard",url:"https://dash.focusforger.com/"},
+    {name:"Supabase authentication",url:"https://vrtwvzatlnymtuqvzevj.supabase.co/auth/v1/health"},
+    {name:"Cloudflare Turnstile",url:"https://challenges.cloudflare.com/turnstile/v0/api.js"}
+  ];
+  const list=document.getElementById("services");
+  const overallText=document.getElementById("overallText");
+  const overallDot=document.getElementById("overallDot");
+  const updated=document.getElementById("updated");
+  const button=document.getElementById("refresh");
+  let running=false;
+  async function check(service){
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),9000);
+    try{
+      await fetch(service.url,{method:"GET",mode:"no-cors",cache:"no-store",signal:controller.signal});
+      return {ok:true};
+    }catch(error){return {ok:false};}
+    finally{clearTimeout(timeout);}
+  }
+  async function refresh(){
+    if(running)return;
+    running=true;button.disabled=true;button.textContent="Checking…";
+    overallText.textContent="Checking services…";overallDot.className="dot";
+    list.innerHTML="";
+    const results=await Promise.all(services.map(async service=>{
+      const result=await check(service);
+      const row=document.createElement("div");row.className="service";
+      const info=document.createElement("div");
+      const name=document.createElement("strong");name.textContent=service.name;
+      const url=document.createElement("small");url.textContent=new URL(service.url).hostname;
+      info.append(name,url);
+      const state=document.createElement("span");state.className="state "+(result.ok?"ok":"bad");
+      state.textContent=result.ok?"Reachable":"Unavailable";
+      row.append(info,state);list.append(row);
+      return result.ok;
+    }));
+    const failed=results.filter(ok=>!ok).length;
+    overallDot.className="dot "+(failed?"bad":"ok");
+    overallText.textContent=failed===0?"All monitored services are reachable":failed+" service check"+(failed===1?"":"s")+" could not connect";
+    updated.textContent="Last checked: "+new Date().toLocaleString()+" · Checks repeat every 60 seconds.";
+    running=false;button.disabled=false;button.textContent="Refresh status";
+  }
+  button.addEventListener("click",refresh);
+  refresh();
+  setInterval(refresh,60000);
+})();
+</script>
+</body>
+</html>
