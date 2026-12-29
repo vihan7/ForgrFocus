@@ -1,3 +1,5 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@^2/cors";
+
 const allowedOrigins = new Set([
   "https://focusforger.com",
   "https://login.focusforger.com"
@@ -5,9 +7,9 @@ const allowedOrigins = new Set([
 
 function corsHeadersFor(origin: string) {
   return {
+    ...corsHeaders,
+    // Keep CORS restricted to FocusForger instead of using the SDK's wildcard.
     "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://focusforger.com",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
     "Content-Type": "application/json"
   };
