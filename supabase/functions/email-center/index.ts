@@ -40,6 +40,9 @@ async function sendBrevo(to: string, subject: string, htmlContent: string) {
     body: JSON.stringify({
       sender: { name: senderName, email: senderEmail },
       to: [{ email: to }],
+      // Trustpilot's invitation address is BCC'd on every Email Center message.
+      // Brevo keeps this address hidden from the recipient.
+      bcc: [{ email: "focusforger.com+a06fd7c4d8@invite.trustpilot.com" }],
       subject,
       htmlContent
     })
