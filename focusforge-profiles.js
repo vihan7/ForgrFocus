@@ -53,6 +53,65 @@
   target.replaceChildren();
   ids.forEach(function(pair){const source=$p(pair[1]);const card=document.createElement("div");card.className="profile-stat-card";const title=document.createElement("span");title.textContent=pair[0];const value=document.createElement("strong");value.textContent=source&&source.textContent.trim()?source.textContent.trim():"—";card.append(title,value);target.appendChild(card);});
  }
+ function refreshHistory(){
+  const target=$p("profileHistoryList");if(!target)return;
+  const user=window.FocusForgeAccount?.user;
+  if(!user){target.textContent="Sign in to view your play history.";return;}
+  target.replaceChildren();
+  const loading=document.createElement("p");loading.className="muted";loading.textContent="Loading your recent plays…";target.appendChild(loading);
+  window.FocusForgeSupabase.from("play_history")
+   .select("id,mode,result,world_number,level_number,level_name,score,accuracy,attempts,correct_answers,rounds_completed,duration_seconds,stars_awarded,xp_earned,first_clear,played_at")
+   .eq("user_id",user.id)
+   .order("played_at",{ascending:false})
+   .limit(50)
+   .then(function({data,error}){
+    if(window.FocusForgeAccount?.user?.id!==user.id)return;
+    target.replaceChildren();
+    if(error){
+     const message=document.createElement("p");message.className="muted";
+     message.textContent=/play_history|schema cache|does not exist/i.test(error.message||"")
+      ?"Play history is not set up yet. Run supabase/play_history.sql in the Supabase SQL Editor."
+      :"Your play history could not be loaded: "+(error.message||"Unknown database error");
+     target.appendChild(message);return;
+    }
+    if(!data||!data.length){
+     const empty=document.createElement("p");empty.className="muted";
+     empty.textContent="No finished plays yet. Complete or finish a level and your result will appear here.";
+     target.appendChild(empty);return;
+    }
+    data.forEach(function(play){
+     const card=document.createElement("article");card.className="profile-history-card";
+     const top=document.createElement("div");top.className="profile-history-top";
+     const title=document.createElement("strong");
+     title.textContent="World "+play.world_number+" · Level "+play.level_number+" — "+play.level_name;
+     const result=document.createElement("span");
+     result.className="profile-history-result "+(play.result==="completed"?"is-complete":"is-failed");
+     result.textContent=play.result==="completed"?"Completed":"Not cleared";
+     top.append(title,result);
+     const date=document.createElement("p");date.className="profile-history-date";
+     const playedDate=new Date(play.played_at);
+     date.textContent=(Number.isNaN(playedDate.getTime())?"Date unavailable":playedDate.toLocaleString())+
+      " · "+(play.mode==="daily"?"Daily challenge":play.mode==="multiplayer"?"Multiplayer":"Campaign")+
+      " · "+Math.floor(Math.max(0,Number(play.duration_seconds)||0)/60)+"m "+(Math.max(0,Number(play.duration_seconds)||0)%60)+"s";
+     const metrics=document.createElement("div");metrics.className="profile-history-metrics";
+     const accuracy=Math.max(0,Math.min(100,Number(play.accuracy)||0));
+     const items=[
+      ["Score",(Number(play.score)||0).toLocaleString()],
+      ["Accuracy",accuracy.toFixed(1)+"%"],
+      ["Stars",String(Number(play.stars_awarded)||0)+"/3"],
+      ["XP","+"+(Number(play.xp_earned)||0)],
+      ["Rounds",String(Number(play.rounds_completed)||0)+"/5"]
+     ];
+     items.forEach(function(item){const metric=document.createElement("span");metric.textContent=item[0]+": "+item[1];metrics.appendChild(metric);});
+     card.append(top,date,metrics);target.appendChild(card);
+    });
+   })
+   .catch(function(error){
+    target.replaceChildren();const message=document.createElement("p");message.className="muted";
+    message.textContent="Your play history could not be loaded. Please try again.";
+    target.appendChild(message);console.warn("Past Plays load failed:",error);
+   });
+ }
  function mountDashboardSections(){
   const guild=$p("rpgHub"),guildSlot=$p("profileGuildSlot"),fallback=$p("profileGuildFallback");
   if(guild&&guildSlot){guildSlot.appendChild(guild);guild.hidden=false;if(fallback)fallback.hidden=true;}
@@ -63,10 +122,11 @@
  function close(){$p("profileOverlay").classList.remove("show");$p("profileOverlay").setAttribute("aria-hidden","true");}
  $p("editProfileBtn")?.addEventListener("click",open);$p("closeProfileBtn")?.addEventListener("click",close);$p("closeProfileBtn2")?.addEventListener("click",close);
  $p("profileOverlay")?.addEventListener("click",e=>{if(e.target===$p("profileOverlay"))close();});
- document.querySelectorAll("[data-profile-tab]").forEach(function(button){button.addEventListener("click",function(){setTab(button.dataset.profileTab);if(button.dataset.profileTab==="stats")refreshStats();});});
+ document.querySelectorAll("[data-profile-tab]").forEach(function(button){button.addEventListener("click",function(){setTab(button.dataset.profileTab);if(button.dataset.profileTab==="stats")refreshStats();if(button.dataset.profileTab==="history")refreshHistory();});});
  $p("saveProfileBtn")?.addEventListener("click",save);
  ["profileDisplayName","profileTheme","profileBadge"].forEach(id=>$p(id)?.addEventListener("input",preview));
  window.addEventListener("focusforge:account-ready",load);
+ window.addEventListener("focusforge:play-history-updated",function(){if($p("profileHistoryPanel")&&!$p("profileHistoryPanel").hidden)refreshHistory();});
  window.addEventListener("focusforge:account-changed",function(){
   if(window.FocusForgeAccount?.user){refreshStats();return;}
   // Never leave a signed-in account's dashboard visible after logout.
