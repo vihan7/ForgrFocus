@@ -22,6 +22,33 @@
     if (mode) {
       document.documentElement.dataset.ffHost = mode;
       if (mode === "login") {
+        // Repair old recursively nested returnTo links before any deferred app
+        // scripts run. This uses replaceState (not a redirect), so it cannot
+        // create another login-page navigation loop.
+        var params = new URLSearchParams(window.location.search);
+        if (params.has("returnTo")) {
+          var candidate = params.get("returnTo");
+          var safeReturn = "https://dash.focusforger.com/";
+          var allowedReturnHosts = ["focusforger.com", "www.focusforger.com", "dash.focusforger.com"];
+          for (var depth = 0; depth < 100 && candidate; depth++) {
+            try {
+              var returnUrl = new URL(candidate);
+              if (returnUrl.protocol !== "https:") break;
+              if (allowedReturnHosts.indexOf(returnUrl.hostname) !== -1) {
+                safeReturn = returnUrl.href;
+                break;
+              }
+              if (returnUrl.hostname !== "login.focusforger.com") break;
+              candidate = returnUrl.searchParams.get("returnTo");
+            } catch (error) {
+              break;
+            }
+          }
+          params.set("returnTo", safeReturn);
+          var cleanQuery = params.toString();
+          history.replaceState(null, "", window.location.pathname +
+            (cleanQuery ? "?" + cleanQuery : "") + window.location.hash);
+        }
         document.documentElement.dataset.ffStep =
           window.location.pathname === "/credentials" ? "credentials" : "turnstile";
       }
