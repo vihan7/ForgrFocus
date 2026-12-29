@@ -425,6 +425,8 @@ function updateAccountUI() {
     $("viewLeaderboard").hidden = false;
     $("editProfileBtn").hidden = true;
     $("profileHeaderChip").hidden = true;
+    const adminConsoleButton = $("adminConsoleBtn");
+    if (adminConsoleButton) adminConsoleButton.hidden = true;
 
     // Restore the standard signed-out auth options.
     $("googleUsernameSetup").hidden = true;
@@ -541,17 +543,17 @@ async function loadCurrentUsername(user) {
     console.warn("Welcome email request failed:", welcomeError);
   }
 
-  // The server checks the UID allowlist; no client-side role flag grants access.
-  const adminEmailLink = $("adminEmailNav");
-  if (adminEmailLink) {
-    adminEmailLink.hidden = true;
+  // The server checks the UID allowlist; the browser never grants admin access itself.
+  const adminConsoleButton = $("adminConsoleBtn");
+  if (adminConsoleButton) {
+    adminConsoleButton.hidden = true;
     try {
       const { data: access, error: accessError } = await supabaseClient.functions.invoke("email-center", {
         body: { action: "status" }
       });
-      adminEmailLink.hidden = !!accessError || access?.isAdmin !== true;
+      adminConsoleButton.hidden = !!accessError || access?.isAdmin !== true;
     } catch (_) {
-      adminEmailLink.hidden = true;
+      adminConsoleButton.hidden = true;
     }
   }
   if (needsGoogleUsername) {
