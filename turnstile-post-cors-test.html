@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>FocusForger POST CORS Diagnostic</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 10%,#243d70,#101a33 50%,#070b17);color:#f5f7ff;font:16px system-ui,sans-serif}
+main{width:min(720px,100%);padding:26px;border:1px solid rgba(103,232,249,.24);border-radius:20px;background:#0b1428;box-shadow:0 24px 80px #0008}
+h1{font-size:1.55rem;margin:0 0 8px}.muted{color:#afc0dc;line-height:1.5}.card{margin:18px 0;padding:16px;border:1px solid #334563;border-radius:14px;background:#101e37}
+.status{font-weight:850;color:#f4c96b}.details{font:13px/1.5 ui-monospace,monospace;color:#c7d5ee;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+.good{color:#86efac}.bad{color:#fca5a5}button{padding:11px 16px;border:0;border-radius:10px;background:linear-gradient(90deg,#818cf8,#67e8f9);color:#071225;font-weight:800;cursor:pointer}a{color:#67e8f9}
+</style>
+</head>
+<body>
+<main>
+<h1>FocusForger POST / CORS test</h1>
+<p class="muted">This tests the exact deployed function <code>verify_turnstile</code> from the login subdomain. It sends an empty token only. A successful diagnostic returns HTTP 400 with “Please complete the security check again.” It cannot verify a user, sign in, or change account data.</p>
+<section class="card">
+ <div class="status" id="status">Starting test…</div>
+ <div class="details" id="details"></div>
+</section>
+<button type="button" id="retry">Run test again</button>
+<p class="muted">Expected: <strong>HTTP 400 — POST reached the function</strong>. “Failed to fetch” means the browser still cannot complete the CORS preflight or network request. HTTP 401/403/404/500 will show the server's response.</p>
+<p><a href="https://login.focusforger.com/turnstile">Back to login test</a></p>
+</main>
+<script>
+const PROJECT="https://vrtwvzatlnymtuqvzevj.supabase.co";
+const PUBLIC_KEY="sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA";
+async function runTest(){
+ const status=document.getElementById("status");
+ const details=document.getElementById("details");
+ status.textContent="Sending POST…";status.className="status";details.textContent="";
+ try{
+  const response=await fetch(PROJECT+"/functions/v1/verify_turnstile",{
+   method:"POST",
+   mode:"cors",
+   cache:"no-store",
+   headers:{
+    "apikey":PUBLIC_KEY,
+    "Authorization":"Bearer "+PUBLIC_KEY,
+    "Content-Type":"application/json",
+    "x-client-info":"supabase-js-web/2"
+   },
+   body:JSON.stringify({token:""})
+  });
+  const body=await response.text();
+  let parsed=body;try{parsed=JSON.stringify(JSON.parse(body),null,2)}catch(_){}
+  const good=response.status===400 && body.toLowerCase().includes("security check");
+  status.textContent="HTTP "+response.status+(good?" — POST and CORS succeeded":" — readable server response");
+  status.className="status "+(good?"good":response.ok?"good":"bad");
+  details.textContent="Function: verify_turnstile\nResponse body:\n"+parsed.slice(0,2200);
+ }catch(error){
+  status.textContent="Failed before a readable HTTP response";
+  status.className="status bad";
+  details.textContent=String(error)+"\nThis request uses POST plus apikey, Authorization, Content-Type, and x-client-info. The browser will automatically run an OPTIONS preflight first. Failure here usually means the deployed function's CORS preflight response is missing or invalid, or the network blocked it.";
+ }
+}
+document.getElementById("retry").addEventListener("click",runTest);
+runTest();
+</script>
+</body>
+</html>
