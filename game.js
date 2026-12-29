@@ -92,7 +92,7 @@ async function completeLoginTurnstile(token) {
   authMessage.textContent = "Verifying your security check…";
   try {
     const { data, error } = await supabaseClient.functions.invoke(
-      "verify-turnstile",
+      "verify_turnstile",
       { body: { token } }
     );
     if (error) throw error;
