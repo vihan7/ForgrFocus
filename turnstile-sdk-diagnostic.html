@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>FocusForger Supabase SDK Diagnostic</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 10%,#243d70,#101a33 50%,#070b17);color:#f5f7ff;font:16px system-ui,sans-serif}
+main{width:min(760px,100%);padding:26px;border:1px solid rgba(103,232,249,.24);border-radius:20px;background:#0b1428;box-shadow:0 24px 80px #0008}
+h1{font-size:1.55rem;margin:0 0 8px}.muted{color:#afc0dc;line-height:1.5}.card{margin:18px 0;padding:16px;border:1px solid #334563;border-radius:14px;background:#101e37}
+.status{font-weight:850;color:#f4c96b}.details{font:13px/1.5 ui-monospace,monospace;color:#c7d5ee;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+.good{color:#86efac}.bad{color:#fca5a5}button{padding:11px 16px;border:0;border-radius:10px;background:linear-gradient(90deg,#818cf8,#67e8f9);color:#071225;font-weight:800;cursor:pointer}a{color:#67e8f9}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<main>
+<h1>FocusForger Supabase SDK test</h1>
+<p class="muted">This runs the same <code>supabaseClient.functions.invoke()</code> method as the login page, using the same project, public key, cookie-backed auth storage, and function name. It sends an empty token only. It never displays an auth token or changes account data.</p>
+<section class="card">
+ <div class="status" id="status">Starting SDK test…</div>
+ <div class="details" id="details"></div>
+</section>
+<button type="button" id="retry">Run test again</button>
+<p class="muted">Expected result: “FunctionsHttpError — HTTP 400” with “Please complete the security check again.” That means the SDK call works and the previous error needs a different diagnosis.</p>
+<p><a href="https://login.focusforger.com/turnstile">Back to login test</a></p>
+</main>
+<script>
+const SUPABASE_URL="https://vrtwvzatlnymtuqvzevj.supabase.co";
+const SUPABASE_KEY="sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA";
+const cookieStore={
+ read(name){
+  const item=document.cookie.split("; ").find(part=>part.startsWith(name+"="));
+  return item?item.slice(name.length+1):"";
+ },
+ write(name,value,maxAge=60*60*24*30){
+  document.cookie=name+"="+value+"; Domain=.focusforger.com; Path=/; Max-Age="+maxAge+"; SameSite=Lax; Secure";
+ }
+};
+const sharedStorage={
+ getItem(key){
+  const count=Number(cookieStore.read("ff_auth_count"))||0;
+  if(count>0){
+   const encoded=Array.from({length:count},(_,i)=>cookieStore.read("ff_auth_"+i)).join("");
+   try{return decodeURIComponent(encoded)}catch(_){return null}
+  }
+  try{
+   const legacy=localStorage.getItem(key);
+   if(legacy){this.setItem(key,legacy);localStorage.removeItem(key);return legacy}
+  }catch(_){}
+  return null;
+ },
+ setItem(key,value){
+  const encoded=encodeURIComponent(value),chunks=encoded.match(/.{1,3000}/g)||[""];
+  const oldCount=Number(cookieStore.read("ff_auth_count"))||0;
+  chunks.forEach((chunk,i)=>cookieStore.write("ff_auth_"+i,chunk));
+  for(let i=chunks.length;i<oldCount;i++)cookieStore.write("ff_auth_"+i,"",0);
+  cookieStore.write("ff_auth_count",String(chunks.length));
+ },
+ removeItem(key){
+  const count=Number(cookieStore.read("ff_auth_count"))||0;
+  for(let i=0;i<Math.max(count,8);i++)cookieStore.write("ff_auth_"+i,"",0);
+  cookieStore.write("ff_auth_count","",0);
+  try{localStorage.removeItem(key)}catch(_){}
+ }
+};
+let client=null;
+function setResult(statusText,kind,detailsText){
+ document.getElementById("status").textContent=statusText;
+ document.getElementById("status").className="status "+(kind||"");
+ document.getElementById("details").textContent=detailsText||"";
+}
+async function runTest(){
+ setResult("Calling Supabase JS SDK…","","");
+ try{
+  if(!window.supabase?.createClient)throw new Error("Supabase CDN library did not load.");
+  if(!client){
+   client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+    auth:{
+     storage:sharedStorage,
+     storageKey:"sb-vrtwvzatlnymtuqvzevj-auth-token",
+     persistSession:true,
+     autoRefreshToken:true,
+     detectSessionInUrl:true
+    }
+   });
+  }
+  const {data,error}=await client.functions.invoke("verify_turnstile",{body:{token:""}});
+  if(error){
+   let context="";
+   if(error.context){
+    try{
+     if(typeof error.context.clone==="function"){
+      const response=error.context.clone();
+      context="HTTP "+response.status+"\n"+(await response.text()).slice(0,1600);
+     }else context=String(error.context);
+    }catch(e){context="Could not read error context: "+String(e)}
+   }
+   setResult(error.name+" — "+(error.message||"Request failed"),"bad",
+    "Error class: "+(error.constructor?.name||"unknown")+
+    "\nError name: "+(error.name||"")+
+    "\nContext: "+(context||"No readable HTTP response")+
+    "\nData: "+(data===null?"null":"present"));
+   return;
+  }
+  setResult("SDK call returned successfully","good",JSON.stringify(data,null,2));
+ }catch(error){
+  setResult("SDK diagnostic could not run","bad",String(error));
+ }
+}
+document.getElementById("retry").addEventListener("click",runTest);
+document.addEventListener("DOMContentLoaded",runTest);
+</script>
+</body>
+</html>
