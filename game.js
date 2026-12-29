@@ -309,9 +309,12 @@ function configureLoginStep() {
       // Stay on this page and render the security step instead of creating
       // a credentials <-> turnstile redirect loop if browser storage is blocked.
       document.documentElement.dataset.ffStep = "turnstile";
+      authOverlay.classList.add("show");
+      authOverlay.setAttribute("aria-hidden", "false");
+      authMessage.textContent = "Your verification session was not available. Please complete the security check once more.";
       $("authDialogTitle").textContent = "One quick security check";
       authPanel.querySelector(":scope > p").textContent =
-        "Your verification session was not available. Please complete the security check once more.";
+        "Complete the Cloudflare security check to continue to sign in or create your account.";
       return;
     }
   }
