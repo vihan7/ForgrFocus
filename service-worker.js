@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "focusforger-pwa-v7";
+const CACHE_NAME = "focusforger-pwa-v8";
 const APP_SHELL = [
   "/offline.html",
   "/favicon.ico",
