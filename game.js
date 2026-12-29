@@ -1424,6 +1424,7 @@ const incomingChallenge = (() => {
 let wi=0,
     li=incomingChallenge ? incomingChallenge.levelIndex : 0,
     active=false,
+    activeLevelStartedAt=0,
     timer=null,
     sharedLevelDeadline=null,
     timeLeft=0,
@@ -1797,6 +1798,7 @@ function stats() {
 function stop() {
 
   active=false;
+  activeLevelStartedAt=0;
   clearInterval(timer);
   timer=null;
   timeLeft=0;
@@ -2212,6 +2214,7 @@ function start(sharedStartAt = null) {
   if (campaignTimer) { campaignTimer.style.display = "block"; campaignTimer.style.visibility = "visible"; }
 
   active=true;
+  activeLevelStartedAt=Date.now();
   renderDailyChallenge();
   if (typeof gtag === "function") gtag("event", "focusforge_level_start", { world: wi + 1, level: li + 1, guest: !currentUser });
 
@@ -2274,12 +2277,57 @@ window.focusForgeStartRoomLevel = (worldIndex, levelIndex, startAt = null) => {
 };
 
 /* =========================================
+   PLAY HISTORY
+========================================= */
+
+// Each finished attempt is recorded separately. Guests have no authenticated
+// account row yet, so their attempts are not uploaded to private account history.
+async function recordPastPlay(entry) {
+  const userId = currentUser?.id;
+  if (!userId) return;
+  const { error } = await supabaseClient.from("play_history").insert({
+    user_id: userId,
+    mode: entry.mode,
+    result: entry.result,
+    world_number: entry.world_number,
+    level_number: entry.level_number,
+    level_name: entry.level_name,
+    score: entry.score,
+    accuracy: entry.accuracy,
+    attempts: entry.attempts,
+    correct_answers: entry.correct_answers,
+    rounds_completed: entry.rounds_completed,
+    duration_seconds: entry.duration_seconds,
+    stars_awarded: entry.stars_awarded,
+    xp_earned: entry.xp_earned,
+    first_clear: entry.first_clear
+  });
+  if (error) {
+    console.warn("Could not save this play to Past Plays:", error.message);
+    return;
+  }
+  window.dispatchEvent(new CustomEvent("focusforge:play-history-updated", {
+    detail: { userId }
+  }));
+}
+
+/* =========================================
    FINISH LEVEL
 ========================================= */
 
 function finish(success) {
   if(!active)return;
   const wasDailyChallenge=dailyChallengeMode;
+  const playedWorldIndex = wi;
+  const playedLevelIndex = li;
+  const playedLevelName = worlds[wi]?.levels?.[li]?.[0] || ("Level " + (li + 1));
+  const playedDurationSeconds = activeLevelStartedAt
+    ? Math.max(0, Math.round((Date.now() - activeLevelStartedAt) / 1000))
+    : 0;
+  let historyStars = 0;
+  let historyXp = 0;
+  let historyFirstClear = false;
+  activeLevelStartedAt=0;
   $("privateRoomRematch").hidden=true;
   $("roomReactionControls").hidden=true;
   $("challengeFriend").hidden=true;
@@ -2327,9 +2375,11 @@ function finish(success) {
     const stars =
       timeLeft>=worlds[wi].levels[li][2]*.45 && accuracy>=.85 ? 3 :
       accuracy>=.65 ? 2 : 1;
+    historyStars = stars;
 
     const levelKey = key(wi,li);
     const firstClear = !save.cleared[levelKey];
+    historyFirstClear = firstClear;
     const completedLevelName = worlds[wi].levels[li][0];
     const worldWasAlreadyComplete = worlds[wi].levels.every((_, levelIndex) =>
       Boolean(save.cleared[key(wi,levelIndex)])
@@ -2365,6 +2415,7 @@ function finish(success) {
       const streak=dailyChallengeStreak();if(streak>0&&streak%7===0&&!save.streakShieldMilestones[streak]){save.streakShields=(save.streakShields||0)+1;save.streakShieldMilestones[streak]=true;}
     }
     const totalXpEarned=xpEarned+dailyBonusXp;lastLevelXpEarned=totalXpEarned;
+    historyXp = totalXpEarned;
     if(firstClear)updateDailyQuest("clears");if(firstClear&&accuracy>=0.999)updateDailyQuest("perfect");
     save.best=Math.max(save.best,score);
 
@@ -2500,6 +2551,24 @@ function finish(success) {
   const multiplayerMatch =
     typeof window.focusForgeRoomScore === "function" &&
     window.focusForgeRoomScore(score, true) === true;
+
+  // Preserve every finished attempt, including failed attempts and repeats.
+  void recordPastPlay({
+    mode: wasDailyChallenge ? "daily" : multiplayerMatch ? "multiplayer" : "campaign",
+    result: success ? "completed" : "failed",
+    world_number: playedWorldIndex + 1,
+    level_number: playedLevelIndex + 1,
+    level_name: playedLevelName,
+    score: Math.max(0, Math.floor(Number(score) || 0)),
+    accuracy: Number((attempts ? correct / attempts * 100 : 0).toFixed(2)),
+    attempts: Math.max(0, Math.floor(Number(attempts) || 0)),
+    correct_answers: Math.max(0, Math.floor(Number(correct) || 0)),
+    rounds_completed: Math.max(0, Math.min(5, Math.floor(Number(roundsCompleted) || 0))),
+    duration_seconds: playedDurationSeconds,
+    stars_awarded: historyStars,
+    xp_earned: historyXp,
+    first_clear: historyFirstClear
+  });
 
   if (multiplayerMatch) {
     $("bonusRoundStart").hidden = true;
