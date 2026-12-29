@@ -143,8 +143,18 @@ async function completeLoginTurnstile(token) {
     if (!setLoginVerified()) {
       throw new Error("Your security check passed, but this browser could not save the verification state. Please allow cookies for login.focusforger.com and try again.");
     }
-    authMessage.textContent = "Verified. Opening your account sign-in…";
-    window.location.replace(getLoginPageUrl("/credentials", getSafeAuthReturnTarget()));
+    // Keep this verified document alive while switching to credentials.
+    // A full page navigation can lose the short-lived marker in privacy modes.
+    const credentialsUrl = new URL(
+      getLoginPageUrl("/credentials", getSafeAuthReturnTarget())
+    );
+    history.replaceState(
+      { focusForgeLoginStep: "credentials" },
+      "",
+      credentialsUrl.pathname + credentialsUrl.search
+    );
+    configureLoginStep();
+    authMessage.textContent = "Verified. You can now sign in or create your account.";
   } catch (error) {
     console.error("Turnstile verification error:", error);
     let userMessage = "Security check failed. Please try again.";
