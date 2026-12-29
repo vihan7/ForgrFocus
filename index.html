@@ -17,6 +17,10 @@
 <script>
   (function () {
     var host = window.location.hostname.toLowerCase();
+    if (host === "status.focusforger.com") {
+      window.location.replace("/status/");
+      return;
+    }
     var mode = host === "login.focusforger.com" ? "login" :
       host === "dash.focusforger.com" ? "dashboard" : "";
     if (mode) {
