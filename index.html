@@ -106,6 +106,32 @@
   gtag('js', new Date());
   gtag('config', 'G-D88RMMZVKH');
 </script>
+<script>
+  // FocusForger interaction analytics. Track feature usage only; never collect
+  // email addresses, usernames, passwords, or other form contents.
+  (function () {
+    var trackedButtons = {
+      showAuth: "login_prompt_open",
+      googleBtn: "google_signin_click",
+      signupBtn: "email_signup_click",
+      loginBtn: "email_login_click",
+      viewLeaderboard: "leaderboard_open",
+      editProfileBtn: "profile_open",
+      showMultiplayer: "multiplayer_open",
+      installAppBtn: "pwa_install_click",
+      refreshPastPlaysBtn: "past_plays_refresh"
+    };
+    document.addEventListener("click", function (event) {
+      var element = event.target && event.target.closest
+        ? event.target.closest("[id]") : null;
+      if (!element) return;
+      var eventName = trackedButtons[element.id];
+      if (eventName && typeof window.gtag === "function") {
+        window.gtag("event", eventName, { button_id: element.id });
+      }
+    }, true);
+  })();
+</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1023596095338849"
      crossorigin="anonymous"></script>
 <style>
