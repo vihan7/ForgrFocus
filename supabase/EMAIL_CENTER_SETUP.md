@@ -46,8 +46,8 @@ Announcements go only to accounts with explicit opt-in. The signup checkbox is o
 
 Welcome emails are transactional and are attempted when a regular account signs in within 14 days of creation. A per-account database marker prevents repeated welcome messages.
 
-## 6. Enable one-time Trustpilot invitations
+## 6. Trustpilot BCC on outgoing Email Center messages
 
-Run the complete contents of `supabase/trustpilot_email_migration.sql` in the Supabase SQL Editor. This adds a per-user marker so a recipient receives the Trustpilot invitation only once, even if they receive later announcements.
+The shared `sendBrevo` function automatically BCCs `focusforger.com+a06fd7c4d8@invite.trustpilot.com` on every message sent through the Email Center, including welcome messages, test messages, and announcement campaigns. Brevo keeps the BCC address hidden from the message recipient. This applies to Email Center sends; Supabase Auth emails sent directly through the separate SMTP configuration do not pass through this function.
 
-The Email Center links to the public FocusForger profile at `https://www.trustpilot.com/review/focusforger.com`. A live star rating is not fabricated or hardcoded; add an approved Trustpilot widget or API integration before displaying numeric rating data.
+Run the complete contents of `supabase/trustpilot_email_migration.sql` in the Supabase SQL Editor to retain the per-user invitation marker used by the optional Trustpilot review block in announcement emails. The Email Center links to the public FocusForger profile at `https://www.trustpilot.com/review/focusforger.com`. A live star rating is not fabricated or hardcoded; add an approved Trustpilot widget or API integration before displaying numeric rating data.
