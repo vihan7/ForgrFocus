@@ -84,6 +84,49 @@ let turnstileToken = "";
 let turnstileApiReady = false;
 let turnstileVerificationInProgress = false;
 const LOGIN_VERIFIED_KEY = "focusforger-login-turnstile-verified-at";
+const LOGIN_VERIFIED_MAX_AGE = 30 * 60 * 1000;
+
+function getLoginVerifiedAt() {
+  let sessionValue = 0;
+  let cookieValue = 0;
+  try {
+    sessionValue = Number(sessionStorage.getItem(LOGIN_VERIFIED_KEY)) || 0;
+  } catch (_) {}
+  try {
+    const prefix = LOGIN_VERIFIED_KEY + "=";
+    const entry = document.cookie.split(";").map(part => part.trim())
+      .find(part => part.startsWith(prefix));
+    cookieValue = entry ? Number(decodeURIComponent(entry.slice(prefix.length))) || 0 : 0;
+  } catch (_) {}
+  const verifiedAt = Math.max(sessionValue, cookieValue);
+  if (!verifiedAt || Date.now() - verifiedAt >= LOGIN_VERIFIED_MAX_AGE) {
+    clearLoginVerified();
+    return 0;
+  }
+  return verifiedAt;
+}
+
+function setLoginVerified() {
+  const value = String(Date.now());
+  try {
+    sessionStorage.setItem(LOGIN_VERIFIED_KEY, value);
+  } catch (_) {}
+  try {
+    document.cookie = LOGIN_VERIFIED_KEY + "=" + encodeURIComponent(value) +
+      "; Domain=.focusforger.com; Path=/; Max-Age=1800; SameSite=Lax; Secure";
+  } catch (_) {}
+  return getLoginVerifiedAt() > 0;
+}
+
+function clearLoginVerified() {
+  try {
+    sessionStorage.removeItem(LOGIN_VERIFIED_KEY);
+  } catch (_) {}
+  try {
+    document.cookie = LOGIN_VERIFIED_KEY +
+      "=; Domain=.focusforger.com; Path=/; Max-Age=0; SameSite=Lax; Secure";
+  } catch (_) {}
+}
 
 async function completeLoginTurnstile(token) {
   if (turnstileVerificationInProgress || !token) return;
@@ -97,7 +140,9 @@ async function completeLoginTurnstile(token) {
     );
     if (error) throw error;
     if (!data?.success) throw new Error(data?.message || "Security check failed. Please try again.");
-    sessionStorage.setItem(LOGIN_VERIFIED_KEY, String(Date.now()));
+    if (!setLoginVerified()) {
+      throw new Error("Your security check passed, but this browser could not save the verification state. Please allow cookies for login.focusforger.com and try again.");
+    }
     authMessage.textContent = "Verified. Opening your account sign-in…";
     window.location.replace(getLoginPageUrl("/credentials", getSafeAuthReturnTarget()));
   } catch (error) {
@@ -161,9 +206,8 @@ window.onTurnstileLoad = () => {
 
 
 async function verifyTurnstile() {
-  const verifiedAt = Number(sessionStorage.getItem(LOGIN_VERIFIED_KEY)) || 0;
-  const stillVerified = verifiedAt > 0 && Date.now() - verifiedAt < 30 * 60 * 1000;
-  if (stillVerified) return true;
+  const verifiedAt = getLoginVerifiedAt();
+  if (verifiedAt) return true;
   authMessage.textContent = "Your security check has expired. Please complete it again.";
   window.location.replace(getLoginPageUrl("/turnstile", getSafeAuthReturnTarget()));
   return false;
@@ -261,9 +305,13 @@ function configureLoginStep() {
     /access_token=|error=/.test(url.hash);
   const step = url.pathname === "/credentials" ? "credentials" : "turnstile";
   if (step === "credentials" && !isCallback) {
-    const verifiedAt = Number(sessionStorage.getItem(LOGIN_VERIFIED_KEY)) || 0;
-    if (!verifiedAt || Date.now() - verifiedAt >= 30 * 60 * 1000) {
-      window.location.replace(getLoginPageUrl("/turnstile", getSafeAuthReturnTarget()));
+    if (!getLoginVerifiedAt()) {
+      // Stay on this page and render the security step instead of creating
+      // a credentials <-> turnstile redirect loop if browser storage is blocked.
+      document.documentElement.dataset.ffStep = "turnstile";
+      $("authDialogTitle").textContent = "One quick security check";
+      authPanel.querySelector(":scope > p").textContent =
+        "Your verification session was not available. Please complete the security check once more.";
       return;
     }
   }
@@ -287,7 +335,7 @@ function configureLoginStep() {
 function redirectAfterLoginIfNeeded() {
   if (window.location.hostname.toLowerCase() !== "login.focusforger.com" || !currentUser) return false;
   if (window.location.pathname !== "/credentials" && window.location.pathname !== "/turnstile") return false;
-  sessionStorage.removeItem(LOGIN_VERIFIED_KEY);
+  clearLoginVerified();
   window.location.replace(getSafeAuthReturnTarget());
   return true;
 }
@@ -766,7 +814,7 @@ $("signupBtn").onclick = async () => {
     }
 
     if (data.session && data.user) {
-      sessionStorage.removeItem(LOGIN_VERIFIED_KEY);
+      clearLoginVerified();
       currentUser = data.user;
       currentUsername = username;
       updateAccountUI();
@@ -840,7 +888,7 @@ $("loginBtn").onclick = async () => {
       return;
     }
 
-    sessionStorage.removeItem(LOGIN_VERIFIED_KEY);
+    clearLoginVerified();
     currentUser = data.user;
     currentUsername = null;
 
