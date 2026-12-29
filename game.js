@@ -102,7 +102,27 @@ async function completeLoginTurnstile(token) {
     window.location.replace(getLoginPageUrl("/credentials", getSafeAuthReturnTarget()));
   } catch (error) {
     console.error("Turnstile verification error:", error);
-    authMessage.textContent = error?.message || "Security check failed. Please try again.";
+    let userMessage = "Security check failed. Please try again.";
+
+    // Supabase wraps non-2xx Edge Function responses in FunctionsHttpError.
+    // Read the response body so players see the server's actual safe message
+    // instead of only "Edge Function returned a non-2xx status code".
+    if (error?.context && typeof error.context.clone === "function") {
+      try {
+        const response = error.context.clone();
+        const payload = await response.json().catch(() => null);
+        userMessage = payload?.message ||
+          ("Security verification returned HTTP " + response.status + ". Please try again.");
+      } catch (_) {
+        userMessage = "The security service responded, but its message could not be read. Please try again.";
+      }
+    } else if (error?.name === "FunctionsFetchError") {
+      userMessage = "Could not connect to the security service. Check your connection and try again.";
+    } else if (error?.message) {
+      userMessage = error.message;
+    }
+
+    authMessage.textContent = userMessage;
     if (window.turnstile && turnstileWidgetId !== null) {
       window.turnstile.reset(turnstileWidgetId);
     }
