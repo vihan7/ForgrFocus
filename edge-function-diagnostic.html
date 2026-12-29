@@ -31,29 +31,26 @@ const PROJECT="https://vrtwvzatlnymtuqvzevj.supabase.co";
 const PUBLIC_KEY="sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA";
 async function check(name,id){
  const status=document.getElementById(id+"-status"),details=document.getElementById(id+"-details");
- status.textContent="Requesting…";status.className="status";
+ status.textContent="Sending simple GET (no CORS preflight)…";status.className="status";
  details.textContent="";
  try{
+  // A simple GET avoids custom headers and therefore avoids a browser OPTIONS preflight.
+  // If the function exists, our handler should return HTTP 405 with its CORS headers.
   const response=await fetch(PROJECT+"/functions/v1/"+name,{
-   method:"POST",
+   method:"GET",
    mode:"cors",
-   headers:{
-    "apikey":PUBLIC_KEY,
-    "Authorization":"Bearer "+PUBLIC_KEY,
-    "Content-Type":"application/json"
-   },
-   body:JSON.stringify({token:""})
+   cache:"no-store"
   });
   const text=await response.text();
   let pretty=text;try{pretty=JSON.stringify(JSON.parse(text),null,2)}catch(_){}
-  status.textContent="HTTP "+response.status+" — "+(response.ok?"reachable":"server responded");
-  status.className="status "+(response.status===400||response.status===500||response.status===403||response.status===405?"good":"");
+  status.textContent="HTTP "+response.status+" — "+(response.status===405?"Function reached successfully":"Readable response");
+  status.className="status "+(response.status===405?"good":"");
   details.textContent="Access-Control-Allow-Origin: "+(response.headers.get("access-control-allow-origin")||"(not exposed)")+
-   "\nResponse body:\n"+pretty.slice(0,1600);
+   "\\nResponse body:\\n"+pretty.slice(0,1600);
  }catch(error){
   status.textContent="Browser could not read the response";
   status.className="status bad";
-  details.textContent=String(error)+"\nLikely causes: wrong/un-deployed function name (platform 404), failed CORS preflight, or network request blocked.";
+  details.textContent=String(error)+"\\nA simple GET was used, so this is not caused by the OPTIONS preflight. Likely causes: that function name is not deployed, the function failed to start, or the request is blocked before reaching the function.";
  }
 }
 function runTests(){
