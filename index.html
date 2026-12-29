@@ -90,7 +90,7 @@
 </script>
 
 
-<link rel="stylesheet" href="/focusforge.css?v=20261228-sidebar-scroll">
+<link rel="stylesheet" href="/focusforge.css?v=20261228-past-plays-2">
 <link rel="stylesheet" href="/focusforge-rpg.css">
 <link rel="stylesheet" href="/focusforger-student-tools.css">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -577,7 +577,7 @@
         <p class="profile-status" id="profileStatus" role="status"></p>
       </section>
       <section class="profile-dashboard-panel" id="profileSettingsPanel" role="tabpanel" data-profile-panel="settings" hidden><h3>Game settings</h3><div id="profileSettingsSlot"></div></section>
-      <section class="profile-dashboard-panel" id="profileHistoryPanel" role="tabpanel" data-profile-panel="history" hidden><h3>Past plays</h3><div id="profileHistoryList"><p class="muted">Your completed level results will appear here when play-history tracking is available.</p></div></section>
+      <section class="profile-dashboard-panel" id="profileHistoryPanel" role="tabpanel" data-profile-panel="history" hidden><div class="profile-history-heading"><h3>Past plays</h3><button class="btn secondary" id="refreshPastPlaysBtn" type="button">↻ Refresh</button></div><div id="profileHistoryList"><p class="muted">Your finished level attempts will appear here.</p></div></section>
     </div>
     <div class="actions"><button class="btn secondary" id="closeProfileBtn2" type="button">Close</button></div>
   </section>
@@ -635,10 +635,10 @@
 <!-- Defer the ordered game bundle until HTML parsing is complete. Keep dependency order. -->
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="/puzzle-engine.js"></script>
-<script defer src="/game.js?v=20261228-past-plays-1"></script>
+<script defer src="/game.js?v=20261228-past-plays-2"></script>
 <script defer src="/pwa.js"></script>
 <script defer src="/focusforge-arcade.js"></script>
-<script defer src="/focusforge-profiles.js?v=20261228-past-plays-1"></script>
+<script defer src="/focusforge-profiles.js?v=20261228-past-plays-2"></script>
 <script defer src="/focusforge-rpg.js"></script>
 <script defer src="/focusforger-accessibility.js"></script>
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit"></script>
