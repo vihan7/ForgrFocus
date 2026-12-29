@@ -84,7 +84,7 @@
      .eq("challenge_date",date).order("score",{ascending:false}).limit(25);
     if(error)throw error;
     host.replaceChildren();
-    if(!data?.length){host.textContent="No scores yet today. Be the first to complete the daily challenge!";return;}
+    if(!data?.length){host.textContent="No attempts yet today. Be the first to play the daily challenge!";return;}
     const ids=data.map(x=>x.user_id);
     const {data:profiles,error:profileError}=await client.from("profile_customizations")
      .select("user_id,display_name,avatar,badge").in("user_id",ids);
