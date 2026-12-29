@@ -73,7 +73,10 @@ Deno.serve(async (req) => {
     }
 
     const result = await verifyResponse.json();
+    // Bind this token to the login flow as well as the approved hostnames.
+    // A valid token created for a different action must not authorize login.
     const valid = result.success === true &&
+      result.action === "login" &&
       ["focusforger.com", "login.focusforger.com"].includes(result.hostname);
 
     if (!valid) {
