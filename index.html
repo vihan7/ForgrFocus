@@ -158,12 +158,13 @@
       <button class="btn secondary" id="viewLeaderboard">🏆 Leaderboard</button>
       <button class="btn secondary" id="editProfileBtn" type="button" hidden>👤 My Profile</button>
       <span class="profile-header-chip" id="profileHeaderChip">🧠 Player</span>
+      <a class="btn secondary" id="adminConsoleBtn" href="/admin/" hidden>⚙ Admin Console</a>
       <button class="btn secondary" id="logoutBtn" hidden>Log out</button>
     </div>
   </div>
 </header>
 
-<nav class="site-nav" aria-label="Main navigation"><a href="#game">Play</a><a href="/how-to-play/">How to Play</a><a href="/focus-games/">Puzzle Guides</a><a href="/studentstuff/" id="studentStuffNav" hidden>📚 Student Stuff</a><a href="/admin/email/" id="adminEmailNav" hidden>✉ Email Center</a><a href="/about/">About</a><a href="https://aboutdeveloper.focusforger.com/">Developer</a><a href="/contact/">Contact</a></nav>
+<nav class="site-nav" aria-label="Main navigation"><a href="#game">Play</a><a href="/how-to-play/">How to Play</a><a href="/focus-games/">Puzzle Guides</a><a href="/studentstuff/" id="studentStuffNav" hidden>📚 Student Stuff</a><a href="/about/">About</a><a href="https://aboutdeveloper.focusforger.com/">Developer</a><a href="/contact/">Contact</a></nav>
 
 <div class="auth-overlay" id="authOverlay" aria-hidden="true">
   <aside class="auth-page-brand" aria-label="About FocusForger accounts">
@@ -635,7 +636,7 @@
 <!-- Defer the ordered game bundle until HTML parsing is complete. Keep dependency order. -->
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="/puzzle-engine.js"></script>
-<script defer src="/game.js?v=20261228-daily-board-fix-1"></script>
+<script defer src="/game.js?v=20261229-admin-console-1"></script>
 <script defer src="/pwa.js"></script>
 <script defer src="/focusforge-arcade.js"></script>
 <script defer src="/focusforge-profiles.js?v=20261228-past-plays-2"></script>
