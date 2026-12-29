@@ -171,7 +171,8 @@ Deno.serve(async (req) => {
       const subject = typeof body.subject === "string" ? body.subject.trim().slice(0, 150) : "";
       const message = typeof body.message === "string" ? body.message.trim().slice(0, 5000) : "";
       if (!validEmail(to) || !subject || !message) return json({ success: false, message: "Enter a valid test email, subject, and message." }, 400);
-      const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>${escapeHtml(subject)}</h2><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p><hr><p style="font-size:12px;color:#667085">FocusForger test email.</p>${trustpilotFooter}</div>`;
+      const preferencesUrl = "https://focusforger.com/email-preferences/";
+      const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>${escapeHtml(subject)}</h2><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p><div style="margin:24px 0;padding:16px;background:#f3f6fb;border-radius:10px"><p>If you have a moment, you can share honest feedback about your experience with FocusForger.</p><p><a href="https://www.trustpilot.com/review/focusforger.com" style="display:inline-block;padding:11px 16px;background:#123c63;color:#fff;text-decoration:none;border-radius:8px">Review FocusForger on Trustpilot</a></p></div><hr><p style="font-size:12px;color:#667085">FocusForger test email. The unsubscribe button below opens your email preferences; sign in to change your announcement subscription.</p><p style="text-align:center;margin:18px 0"><a href="${preferencesUrl}" style="display:inline-block;padding:10px 16px;background:#e8edf5;color:#26364d;text-decoration:none;border:1px solid #cbd5e1;border-radius:8px">Unsubscribe / Manage Preferences</a></p>${trustpilotFooter}</div>`;
       const messageId = await sendBrevo(to, "[TEST] " + subject, html);
       return json({ success: true, messageId });
     }
