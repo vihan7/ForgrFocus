@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Supabase Edge Function Test | FocusForger</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 10%,#243d70,#101a33 50%,#070b17);color:#f5f7ff;font:16px system-ui,sans-serif}
+main{width:min(760px,100%);padding:26px;border:1px solid rgba(103,232,249,.24);border-radius:20px;background:#0b1428;box-shadow:0 24px 80px #0008}
+h1{font-size:1.6rem;margin:0 0 8px}.muted{color:#afc0dc;line-height:1.5}.test{margin:18px 0;padding:16px;border:1px solid #334563;border-radius:14px;background:#101e37}
+h2{font-size:1.05rem;margin:0 0 10px}.status{font-weight:800;color:#f4c96b}.details{font:13px/1.5 ui-monospace,monospace;color:#c7d5ee;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+.good{color:#86efac}.bad{color:#fca5a5}button{padding:11px 16px;border:0;border-radius:10px;background:linear-gradient(90deg,#818cf8,#67e8f9);color:#071225;font-weight:800;cursor:pointer}
+a{color:#67e8f9}
+</style>
+</head>
+<body>
+<main>
+<h1>FocusForger Supabase connection test</h1>
+<p class="muted">This checks which Edge Function name is deployed and whether the login page can reach it. It sends an empty test body only; it does not send a Turnstile token, verify a person, or change account data.</p>
+<div id="results">
+ <section class="test"><h2>Testing verify-turnstile</h2><div class="status" id="hyphen-status">Waiting…</div><div class="details" id="hyphen-details"></div></section>
+ <section class="test"><h2>Testing verify_turnstile</h2><div class="status" id="underscore-status">Waiting…</div><div class="details" id="underscore-details"></div></section>
+</div>
+<button onclick="runTests()">Run tests again</button>
+<p class="muted">Test result codes: 400 means the function responded but rejected the intentionally empty token; 500 may mean the server-side secret is missing; 401/403 means an authorization or origin check; 404 usually means that function name is not deployed.</p>
+<p><a href="https://focusforger.com/">Return to FocusForger</a></p>
+</main>
+<script>
+const PROJECT="https://vrtwvzatlnymtuqvzevj.supabase.co";
+const PUBLIC_KEY="sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA";
+async function check(name,id){
+ const status=document.getElementById(id+"-status"),details=document.getElementById(id+"-details");
+ status.textContent="Requesting…";status.className="status";
+ details.textContent="";
+ try{
+  const response=await fetch(PROJECT+"/functions/v1/"+name,{
+   method:"POST",
+   mode:"cors",
+   headers:{
+    "apikey":PUBLIC_KEY,
+    "Authorization":"Bearer "+PUBLIC_KEY,
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({token:""})
+  });
+  const text=await response.text();
+  let pretty=text;try{pretty=JSON.stringify(JSON.parse(text),null,2)}catch(_){}
+  status.textContent="HTTP "+response.status+" — "+(response.ok?"reachable":"server responded");
+  status.className="status "+(response.status===400||response.status===500||response.status===403||response.status===405?"good":"");
+  details.textContent="Access-Control-Allow-Origin: "+(response.headers.get("access-control-allow-origin")||"(not exposed)")+
+   "\nResponse body:\n"+pretty.slice(0,1600);
+ }catch(error){
+  status.textContent="Browser could not read the response";
+  status.className="status bad";
+  details.textContent=String(error)+"\nLikely causes: wrong/un-deployed function name (platform 404), failed CORS preflight, or network request blocked.";
+ }
+}
+function runTests(){
+ check("verify-turnstile","hyphen");
+ check("verify_turnstile","underscore");
+}
+runTests();
+</script>
+</body>
+</html>
