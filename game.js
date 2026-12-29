@@ -2492,22 +2492,6 @@ function finish(success) {
       accountNudge +
       challengeResult;
 
-    // Save after the completion panel is populated so any database error is visible.
-    if(wasDailyChallenge) {
-      const resultText=$("resultText");
-      if(!currentUser) {
-        resultText.textContent += " Sign in to submit a score to the daily leaderboard.";
-      } else {
-        resultText.textContent += " Saving your daily leaderboard score…";
-        saveDailyChallengeScore(score,(wi*5)+li+1).then(({error})=>{
-          resultText.textContent=resultText.textContent.replace(" Saving your daily leaderboard score…","");
-          resultText.textContent += error
-            ? " Your score could not be saved to the daily leaderboard: "+error.message+" (Check the daily leaderboard SQL setup and Supabase permissions.)"
-            : " Your score was submitted to today's daily leaderboard!";
-        });
-      }
-    }
-
     $("continue").textContent =
       !currentUser && wi === 0 && li === 4
         ? "Unlock World 2 ➜"
@@ -2543,6 +2527,24 @@ function finish(success) {
       ? "Mistake limit exceeded. Try again with greater accuracy."
       : "Time ran out. Try the level again.";
     $("status").className="status bad";
+  }
+
+  // Record every official Daily Challenge attempt, including failed runs.
+  // The leaderboard remains score-ranked, but an unsuccessful attempt is
+  // still visible instead of leaving the board falsely empty.
+  if(wasDailyChallenge) {
+    const resultText=$("resultText");
+    if(!currentUser) {
+      resultText.textContent += " Sign in to submit your attempt to the daily leaderboard.";
+    } else {
+      resultText.textContent += " Saving your daily leaderboard attempt…";
+      saveDailyChallengeScore(score,(playedWorldIndex*5)+playedLevelIndex+1).then(({error})=>{
+        resultText.textContent=resultText.textContent.replace(" Saving your daily leaderboard attempt…","");
+        resultText.textContent += error
+          ? " Your attempt could not be saved to the daily leaderboard: "+error.message+" (Check the daily leaderboard SQL setup and Supabase permissions.)"
+          : " Your attempt was submitted to today's daily leaderboard!";
+      });
+    }
   }
 
   dailyChallengeMode = false;
