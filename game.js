@@ -192,6 +192,7 @@ function renderTurnstileWidget() {
       !authOverlay.classList.contains("show")) return;
   turnstileWidgetId = window.turnstile.render("#turnstileWidget", {
     sitekey: TURNSTILE_SITE_KEY,
+    action: "login",
     theme: "dark",
     callback: token => { completeLoginTurnstile(token); },
     "expired-callback": () => {
