@@ -2285,30 +2285,32 @@ window.focusForgeStartRoomLevel = (worldIndex, levelIndex, startAt = null) => {
 async function recordPastPlay(entry) {
   const userId = currentUser?.id;
   if (!userId) return;
-  const { error } = await supabaseClient.from("play_history").insert({
-    user_id: userId,
-    mode: entry.mode,
-    result: entry.result,
-    world_number: entry.world_number,
-    level_number: entry.level_number,
-    level_name: entry.level_name,
-    score: entry.score,
-    accuracy: entry.accuracy,
-    attempts: entry.attempts,
-    correct_answers: entry.correct_answers,
-    rounds_completed: entry.rounds_completed,
-    duration_seconds: entry.duration_seconds,
-    stars_awarded: entry.stars_awarded,
-    xp_earned: entry.xp_earned,
-    first_clear: entry.first_clear
-  });
-  if (error) {
-    console.warn("Could not save this play to Past Plays:", error.message);
-    return;
+  try {
+    const { error } = await supabaseClient.from("play_history").insert({
+      user_id: userId,
+      mode: entry.mode,
+      result: entry.result,
+      world_number: entry.world_number,
+      level_number: entry.level_number,
+      level_name: entry.level_name,
+      score: entry.score,
+      accuracy: entry.accuracy,
+      attempts: entry.attempts,
+      correct_answers: entry.correct_answers,
+      rounds_completed: entry.rounds_completed,
+      duration_seconds: entry.duration_seconds,
+      stars_awarded: entry.stars_awarded,
+      xp_earned: entry.xp_earned,
+      first_clear: entry.first_clear
+    });
+    if (error) throw error;
+    window.dispatchEvent(new CustomEvent("focusforge:play-history-updated", {
+      detail: { userId }
+    }));
+  } catch (error) {
+    // A failed history write must never interrupt the game results screen.
+    console.warn("Could not save this play to Past Plays:", error?.message || error);
   }
-  window.dispatchEvent(new CustomEvent("focusforge:play-history-updated", {
-    detail: { userId }
-  }));
 }
 
 /* =========================================
