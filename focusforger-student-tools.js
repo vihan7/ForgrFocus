@@ -2,7 +2,32 @@
 "use strict";
 const SUPABASE_URL="https://vrtwvzatlnymtuqvzevj.supabase.co";
 const SUPABASE_KEY="sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA";
-const client=window.FocusForgeSupabase||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"sb-vrtwvzatlnymtuqvzevj-auth-token",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+// Match the main site's shared cookie-backed Supabase session storage.
+const ffAuthCookie={
+ read(name){const item=document.cookie.split("; ").find(part=>part.startsWith(name+"="));return item?item.slice(name.length+1):"";},
+ write(name,value,maxAge=60*60*24*30){document.cookie=name+"="+value+"; Domain=.focusforger.com; Path=/; Max-Age="+maxAge+"; SameSite=Lax; Secure";}
+};
+const ffSharedAuthStorage={
+ getItem(key){
+  const count=Number(ffAuthCookie.read("ff_auth_count"))||0;
+  if(count>0){const encoded=Array.from({length:count},(_,i)=>ffAuthCookie.read("ff_auth_"+i)).join("");try{return decodeURIComponent(encoded);}catch(_){return null;}}
+  try{const legacy=localStorage.getItem(key);if(legacy){this.setItem(key,legacy);localStorage.removeItem(key);return legacy;}}catch(_){}
+  return null;
+ },
+ setItem(key,value){
+  const encoded=encodeURIComponent(value),chunks=encoded.match(/.{1,3000}/g)||[""],oldCount=Number(ffAuthCookie.read("ff_auth_count"))||0;
+  chunks.forEach((chunk,i)=>ffAuthCookie.write("ff_auth_"+i,chunk));
+  for(let i=chunks.length;i<oldCount;i++)ffAuthCookie.write("ff_auth_"+i,"",0);
+  ffAuthCookie.write("ff_auth_count",String(chunks.length));
+ },
+ removeItem(key){
+  const count=Number(ffAuthCookie.read("ff_auth_count"))||0;
+  for(let i=0;i<Math.max(count,8);i++)ffAuthCookie.write("ff_auth_"+i,"",0);
+  ffAuthCookie.write("ff_auth_count","",0);
+  try{localStorage.removeItem(key);}catch(_){}
+ }
+};
+const client=window.FocusForgeSupabase||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:ffSharedAuthStorage,storageKey:"sb-vrtwvzatlnymtuqvzevj-auth-token",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const KEY="ff-student-tools-v2";
 const $=id=>document.getElementById(id);
 let state={sessions:0,minutes:0,days:[],tasks:[],examName:"",examDate:""};
