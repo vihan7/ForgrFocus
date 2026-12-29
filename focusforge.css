@@ -1446,3 +1446,16 @@ html[data-ff-host="login"] .auth-panel #emailAuthFields[hidden] {
     scrollbar-gutter: auto;
   }
 }
+
+
+.profile-history-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:14px;
+}
+.profile-history-heading h3 { margin:0; }
+@media(max-width:520px) {
+  .profile-history-heading { align-items:flex-start; flex-wrap:wrap; }
+}
