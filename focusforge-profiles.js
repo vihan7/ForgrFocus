@@ -107,8 +107,9 @@
     });
    })
    .catch(function(error){
+    if(window.FocusForgeAccount?.user?.id!==user.id)return;
     target.replaceChildren();const message=document.createElement("p");message.className="muted";
-    message.textContent="Your play history could not be loaded. Please try again.";
+    message.textContent="Your play history could not be loaded: "+(error?.message||"Please try again.");
     target.appendChild(message);console.warn("Past Plays load failed:",error);
    });
  }
@@ -124,6 +125,7 @@
  $p("profileOverlay")?.addEventListener("click",e=>{if(e.target===$p("profileOverlay"))close();});
  document.querySelectorAll("[data-profile-tab]").forEach(function(button){button.addEventListener("click",function(){setTab(button.dataset.profileTab);if(button.dataset.profileTab==="stats")refreshStats();if(button.dataset.profileTab==="history")refreshHistory();});});
  $p("saveProfileBtn")?.addEventListener("click",save);
+ $p("refreshPastPlaysBtn")?.addEventListener("click",function(){refreshHistory();});
  ["profileDisplayName","profileTheme","profileBadge"].forEach(id=>$p(id)?.addEventListener("input",preview));
  window.addEventListener("focusforge:account-ready",load);
  window.addEventListener("focusforge:play-history-updated",function(){if($p("profileHistoryPanel")&&!$p("profileHistoryPanel").hidden)refreshHistory();});
