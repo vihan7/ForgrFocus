@@ -3,15 +3,49 @@
   "name": "FocusForger",
   "short_name": "FocusForger",
   "description": "Play free focus, visual-search, and pattern puzzle challenges.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#101a33",
   "theme_color": "#101a33",
   "categories": [
     "games",
     "education"
+  ],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Play FocusForger",
+      "short_name": "Play",
+      "description": "Open the FocusForger game and start a puzzle.",
+      "url": "/#game",
+      "icons": [
+        {
+          "src": "/pwa-icon-512.png",
+          "sizes": "512x512",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "How to Play",
+      "short_name": "How to Play",
+      "description": "Learn how FocusForger works.",
+      "url": "/how-to-play/",
+      "icons": [
+        {
+          "src": "/pwa-icon-512.png",
+          "sizes": "512x512",
+          "type": "image/png"
+        }
+      ]
+    }
   ],
   "icons": [
     {
