@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Supabase Edge Function Test | FocusForger</title>
+<title>Supabase POST/CORS Test | FocusForger</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 10%,#243d70,#101a33 50%,#070b17);color:#f5f7ff;font:16px system-ui,sans-serif}
 main{width:min(760px,100%);padding:26px;border:1px solid rgba(103,232,249,.24);border-radius:20px;background:#0b1428;box-shadow:0 24px 80px #0008}
@@ -16,48 +16,50 @@ a{color:#67e8f9}
 </head>
 <body>
 <main>
-<h1>FocusForger Supabase connection test</h1>
-<p class="muted">This checks which Edge Function name is deployed and whether the login page can reach it. It sends an empty test body only; it does not send a Turnstile token, verify a person, or change account data.</p>
-<div id="results">
- <section class="test"><h2>Testing verify-turnstile</h2><div class="status" id="hyphen-status">Waiting…</div><div class="details" id="hyphen-details"></div></section>
- <section class="test"><h2>Testing verify_turnstile</h2><div class="status" id="underscore-status">Waiting…</div><div class="details" id="underscore-details"></div></section>
-</div>
-<button onclick="runTests()">Run tests again</button>
-<p class="muted">Test result codes: 400 means the function responded but rejected the intentionally empty token; 500 may mean the server-side secret is missing; 401/403 means an authorization or origin check; 404 usually means that function name is not deployed.</p>
+<h1>FocusForger Supabase POST/CORS test</h1>
+<p class="muted">This calls only the deployed <code>verify_turnstile</code> function with an intentionally empty token. A correctly configured function should answer HTTP 400 with “Please complete the security check again.” That response proves the browser's POST preflight reached the function. No real Turnstile token or account data is sent.</p>
+<section class="test">
+ <h2>POST request + browser CORS preflight</h2>
+ <div class="status" id="status">Waiting…</div>
+ <div class="details" id="details"></div>
+</section>
+<button onclick="runTest()">Run test again</button>
+<p class="muted">Interpretation: HTTP 400 with the expected message = CORS and function routing work. “Failed to fetch” = preflight or network is still blocked. HTTP 401/403/404/500 = readable server response that needs its own fix.</p>
 <p><a href="https://focusforger.com/">Return to FocusForger</a></p>
 </main>
 <script>
 const PROJECT="https://vrtwvzatlnymtuqvzevj.supabase.co";
 const PUBLIC_KEY="sb_publishable_oGGExMam7TwvMqYsLDbZww_ZQxM_raA";
-async function check(name,id){
- const status=document.getElementById(id+"-status"),details=document.getElementById(id+"-details");
- status.textContent="Sending simple GET (no CORS preflight)…";status.className="status";
+async function runTest(){
+ const status=document.getElementById("status"),details=document.getElementById("details");
+ status.textContent="Sending POST (this triggers browser CORS preflight)…";status.className="status";
  details.textContent="";
  try{
-  // A simple GET avoids custom headers and therefore avoids a browser OPTIONS preflight.
-  // If the function exists, our handler should return HTTP 405 with its CORS headers.
-  const response=await fetch(PROJECT+"/functions/v1/"+name,{
-   method:"GET",
+  const response=await fetch(PROJECT+"/functions/v1/verify_turnstile",{
+   method:"POST",
    mode:"cors",
-   cache:"no-store"
+   cache:"no-store",
+   headers:{
+    "apikey":PUBLIC_KEY,
+    "Authorization":"Bearer "+PUBLIC_KEY,
+    "Content-Type":"application/json",
+    "x-client-info":"supabase-js-web/2"
+   },
+   body:JSON.stringify({token:""})
   });
   const text=await response.text();
   let pretty=text;try{pretty=JSON.stringify(JSON.parse(text),null,2)}catch(_){}
-  status.textContent="HTTP "+response.status+" — "+(response.status===405?"Function reached successfully":"Readable response");
-  status.className="status "+(response.status===405?"good":"");
-  details.textContent="Access-Control-Allow-Origin: "+(response.headers.get("access-control-allow-origin")||"(not exposed)")+
-   "\\nResponse body:\\n"+pretty.slice(0,1600);
+  const expected=response.status===400 && text.includes("security check again");
+  status.textContent="HTTP "+response.status+(expected?" — POST and CORS preflight succeeded":" — server responded");
+  status.className="status "+(expected?"good":response.ok?"good":"bad");
+  details.textContent="Response body:\n"+pretty.slice(0,1800);
  }catch(error){
-  status.textContent="Browser could not read the response";
+  status.textContent="Browser could not complete the POST request";
   status.className="status bad";
-  details.textContent=String(error)+"\\nA simple GET was used, so this is not caused by the OPTIONS preflight. Likely causes: that function name is not deployed, the function failed to start, or the request is blocked before reaching the function.";
+  details.textContent=String(error)+"\nThe browser could not complete a readable response. Most likely causes: the deployed function still has old CORS headers, a preflight rejection, or a network-level block.";
  }
 }
-function runTests(){
- check("verify-turnstile","hyphen");
- check("verify_turnstile","underscore");
-}
-runTests();
+runTest();
 </script>
 </body>
 </html>
