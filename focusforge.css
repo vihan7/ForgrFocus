@@ -1347,3 +1347,67 @@ html[data-ff-host="login"] .auth-panel #emailAuthFields[hidden] {
     grid-template-columns:minmax(0,520px);
   }
 }
+
+
+/* Past Plays: compact, readable play-history cards in the player dashboard. */
+#profileHistoryList {
+  display:grid;
+  gap:12px;
+}
+.profile-history-card {
+  min-width:0;
+  padding:15px;
+  border:1px solid rgba(151,177,220,.2);
+  border-radius:14px;
+  background:rgba(8,16,32,.52);
+}
+.profile-history-top {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.profile-history-top strong {
+  min-width:0;
+  color:#f5f7ff;
+  overflow-wrap:anywhere;
+}
+.profile-history-result {
+  display:inline-flex;
+  align-items:center;
+  flex:0 0 auto;
+  padding:4px 9px;
+  border-radius:999px;
+  font-size:.72rem;
+  font-weight:850;
+}
+.profile-history-result.is-complete {
+  color:#86efac;
+  border:1px solid rgba(134,239,172,.28);
+  background:rgba(22,101,52,.2);
+}
+.profile-history-result.is-failed {
+  color:#fbbf24;
+  border:1px solid rgba(251,191,36,.25);
+  background:rgba(120,53,15,.18);
+}
+.profile-history-date {
+  margin:8px 0 10px;
+  color:#9fb2d3;
+  font-size:.78rem;
+}
+.profile-history-metrics {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+}
+.profile-history-metrics span {
+  padding:5px 8px;
+  border-radius:8px;
+  color:#c7d5ee;
+  background:rgba(48,67,101,.42);
+  font-size:.75rem;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
