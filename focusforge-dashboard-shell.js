@@ -27,3 +27,4 @@ if(!window.FocusForgeAccount){
 }
 sidebar.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{const target=document.querySelector(a.getAttribute("href"));if(target){e.preventDefault();target.scrollIntoView({behavior:"smooth",block:"start"});}}));
 })();
+(function(){var s=document.createElement("script");s.src="/cookie-consent.js";s.defer=true;document.head.appendChild(s);})();
