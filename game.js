@@ -145,8 +145,9 @@ async function completeLoginTurnstile(token) {
     }
     // Keep this verified document alive while switching to credentials.
     // A full page navigation can lose the short-lived marker in privacy modes.
+    const loginIntent = new URLSearchParams(window.location.search).get("intent") === "signup" ? "signup" : "login";
     const credentialsUrl = new URL(
-      getLoginPageUrl("/credentials", getSafeAuthReturnTarget())
+      getLoginPageUrl("/credentials", getSafeAuthReturnTarget(), loginIntent)
     );
     history.replaceState(
       { focusForgeLoginStep: "credentials" },
@@ -298,10 +299,11 @@ function getSafeAuthReturnTarget() {
   return normalizeAuthReturnTarget(raw);
 }
 
-function getLoginPageUrl(stage = "/turnstile", returnTo = window.location.href) {
+function getLoginPageUrl(stage = "/turnstile", returnTo = window.location.href, intent = "signup") {
   const safeStage = stage === "/credentials" ? "/credentials" : "/turnstile";
   const url = new URL("https://login.focusforger.com" + safeStage);
   url.searchParams.set("returnTo", normalizeAuthReturnTarget(returnTo));
+  if (intent === "signup") url.searchParams.set("intent", "signup");
   return url.href;
 }
 
@@ -333,12 +335,16 @@ function configureLoginStep() {
   authOverlay.classList.add("show");
   authOverlay.setAttribute("aria-hidden", "false");
   if (step === "credentials") {
-    $("authDialogTitle").textContent = "Welcome back, player";
-    authPanel.querySelector(":scope > p").textContent =
-      "Sign in or create your free account to continue your FocusForger adventure.";
-    $("emailAuthFields").hidden = false;
-    $("emailAuthToggle").textContent = "Hide Email Sign-in";
-    $("emailAuthToggle").setAttribute("aria-expanded", "true");
+    const signupFirst = new URLSearchParams(window.location.search).get("intent") === "signup";
+    $("authDialogTitle").textContent = signupFirst ? "Create your FocusForger account" : "Welcome back, player";
+    authPanel.querySelector(":scope > p").textContent = signupFirst
+      ? "Create a free account to unlock this feature and keep your campaign progress together."
+      : "Sign in or create your free account to continue your FocusForger adventure.";
+    $("emailAuthFields").hidden = !signupFirst;
+    $("emailAuthToggle").hidden = signupFirst;
+    $("emailAuthToggle").textContent = "Continue with Email";
+    $("emailAuthToggle").setAttribute("aria-expanded", String(signupFirst));
+    if (signupFirst) $("emailInput").focus();
   } else {
     $("authDialogTitle").textContent = "One quick security check";
     authPanel.querySelector(":scope > p").textContent =
@@ -354,9 +360,9 @@ function redirectAfterLoginIfNeeded() {
   return true;
 }
 
-function showAuth(message = "") {
+function showAuth(message = "", intent = "signup") {
   if (window.location.hostname.toLowerCase() !== "login.focusforger.com") {
-    window.location.assign(getLoginPageUrl("/turnstile", window.location.href));
+    window.location.assign(getLoginPageUrl("/turnstile", window.location.href, intent));
     return;
   }
   authOverlay.classList.add("show");
