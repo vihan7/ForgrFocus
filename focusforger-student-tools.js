@@ -105,7 +105,27 @@ function renderStats(){const stats=$("ffStats");if(!stats)return;stats.innerHTML
 function shareCard(){const c=document.createElement("canvas");c.width=1000;c.height=560;const x=c.getContext("2d");const grad=x.createLinearGradient(0,0,1000,560);grad.addColorStop(0,"#24242b");grad.addColorStop(1,"#090909");x.fillStyle=grad;x.fillRect(0,0,1000,560);x.fillStyle="#dedee2";x.font="bold 34px system-ui";x.fillText("FOCUSFORGER · STUDY REPORT",60,80);x.fillStyle="#fff";x.font="bold 62px system-ui";x.fillText(state.sessions+" focus sessions",60,205);x.font="42px system-ui";x.fillText(state.minutes+" focus minutes",60,285);x.fillText(streak()+" day streak",60,365);x.fillStyle="#ffd43b";x.font="bold 30px system-ui";x.fillText("Build your own study rhythm · focusforger.com",60,480);card=c;$("ffPreview").replaceChildren(c);c.style.maxWidth="100%";c.style.borderRadius="14px";$("ffDownload").hidden=false;}
 function downloadCard(){if(!card)return;card.toBlob(blob=>{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="focusforger-study-report.png";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});}
 function authStorageDiagnostic(){const count=Number(ffAuthCookie.read("ff_auth_count"))||0;let present=0;for(let i=0;i<count;i++){if(ffAuthCookie.read("ff_auth_"+i))present++;}return "Shared sign-in cookies: "+present+" of "+count+" chunks visible on this page.";}\nasync function start(){
- try{const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session?.user){const diagnostic=authStorageDiagnostic();$("ffRoot").innerHTML='<div class="ff-lock"><div class="ff-lock-icon">🔒</div><h1>Student Stuff is for members</h1><p class="ff-muted">Create a free FocusForger account or sign in to access your student workspace.</p><p class="ff-muted" style="font-size:.82rem;border:1px solid #526587;border-radius:10px;padding:10px" id="ffAuthDiagnostic">Checking sign-in storage…</p><a class="ff-btn primary" href="/?studentstuff=1">Sign in or create account</a><p><a href="/">← Back to FocusForge</a></p></div>';$("ffAuthDiagnostic").textContent=diagnostic;return;}const user=data.session.user;const username=user.user_metadata?.username||user.email?.split("@")[0]||"Player";shell(username);client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"&&!session?.user)location.replace("/");});}catch(e){$("ffRoot").innerHTML='<div class="ff-lock"><h1>Could not verify your account</h1><p class="ff-muted">' + escapeHtml(e?.message||"Unknown session error") + '</p><p class="ff-muted">Your account session could not be read on this page.</p><p class="ff-muted" style="font-size:.82rem">' + escapeHtml(authStorageDiagnostic()) + '</p><a class="ff-btn primary" href="/">Return to FocusForge</a></div>';console.error("Student Stuff session check failed:",e);}
+ const renderVerifyError=(message)=>{
+  $("ffRoot").innerHTML='<div class="ff-lock"><div class="ff-lock-icon">⚠️</div><h1>Sign-in check timed out</h1><p class="ff-muted">'+escapeHtml(message)+'</p><p class="ff-muted" style="font-size:.82rem">'+escapeHtml(authStorageDiagnostic())+'</p><div class="ff-actions" style="justify-content:center"><button class="ff-btn primary" id="ffRetryAuth" type="button">Try again</button><a class="ff-btn" href="/?studentstuff=1">Return to sign in</a></div><p><a href="/">← Back to FocusForge</a></p></div>';
+  const retry=$("ffRetryAuth");if(retry)retry.onclick=()=>{retry.disabled=true;retry.textContent="Checking…";start();};
+ };
+ try{
+  const result=await Promise.race([
+   client.auth.getSession(),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error("The account service did not respond within 10 seconds. Check your connection and try again.")),10000))
+  ]);
+  const {data,error}=result;if(error)throw error;
+  if(!data.session?.user){
+   $("ffRoot").innerHTML='<div class="ff-lock"><div class="ff-lock-icon">🔒</div><h1>Student Stuff is for members</h1><p class="ff-muted">Create a free FocusForger account or sign in to access your student workspace.</p><p class="ff-muted" style="font-size:.82rem;border:1px solid #526587;border-radius:10px;padding:10px">'+escapeHtml(authStorageDiagnostic())+'</p><a class="ff-btn primary" href="/?studentstuff=1">Sign in or create account</a><p><a href="/">← Back to FocusForge</a></p></div>';
+   return;
+  }
+  const user=data.session.user;const username=user.user_metadata?.username||user.email?.split("@")[0]||"Player";
+  shell(username);
+  client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"&&!session?.user)location.replace("/");});
+ }catch(e){
+  renderVerifyError(e?.message||"Unknown session error");
+  console.error("Student Stuff session check failed:",e);
+ }
 }
 start();
 })();
