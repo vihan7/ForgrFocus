@@ -1,4 +1,6 @@
-/ /landing/index.html 200
+/landing / 301
+/landing/ / 301
+/landing/index.html / 301
 /turnstile /index.html 200
 /credentials /index.html 200
 /studentstuff /studentstuff/ 301
