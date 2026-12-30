@@ -1642,3 +1642,192 @@ html[data-ff-host="login"] .auth-panel #emailAuthFields[hidden] {
 
 /* Shared professional type system */
 body,h1,h2,h3,h4,button,input,select,textarea{font-family:Inter,system-ui,Segoe UI,sans-serif}h1,h2,h3{font-family:Manrope,Inter,system-ui,sans-serif}
+
+
+/* Game homepage top-area cleanup: clearer brand, controls, navigation and play entry. */
+body:not(.mission-mode) main{
+  width:min(1280px,calc(100% - 40px));
+  max-width:1280px;
+  padding:22px 0 48px;
+}
+body:not(.mission-mode) .ff-site-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:22px;
+  padding:0 0 15px;
+  margin:0;
+  border-bottom:1px solid rgba(148,163,184,.18);
+}
+body:not(.mission-mode) .ff-site-header .brand{
+  display:flex;
+  align-items:center;
+  font-size:1.12rem;
+  letter-spacing:.055em;
+  font-weight:850;
+}
+body:not(.mission-mode) .ff-site-header .logo{
+  width:42px;height:42px;margin-right:10px;border-radius:13px;
+}
+body:not(.mission-mode) .ff-site-header .header-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:10px;
+  min-width:0;
+}
+body:not(.mission-mode) .ff-site-header .badge{display:none}
+body:not(.mission-mode) .ff-site-header #installAppBtn{order:3}
+body:not(.mission-mode) .ff-site-header .account-bar{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:8px;
+  width:auto;
+  padding:0;
+  border:0;
+}
+body:not(.mission-mode) .ff-site-header .account-bar #accountStatus{
+  flex:0 1 auto;
+  min-width:0;
+  max-width:210px;
+  color:#aebbd4;
+  font-size:.78rem;
+  text-align:right;
+}
+body:not(.mission-mode) .ff-site-header .account-bar .btn,
+body:not(.mission-mode) .ff-site-header .account-bar a{
+  min-height:38px;
+  padding:8px 12px;
+  border-radius:10px;
+  font-size:.8rem;
+}
+body:not(.mission-mode) .site-nav{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin:13px 0 22px;
+  padding:5px;
+  border:0;
+  border-radius:12px;
+  background:rgba(8,16,34,.58);
+}
+body:not(.mission-mode) .site-nav a{
+  min-height:38px;
+  padding:8px 13px;
+  border-radius:9px;
+  color:#c5d4ef;
+  font-size:.84rem;
+  font-weight:650;
+}
+body:not(.mission-mode) .site-nav a:first-child{
+  background:rgba(103,232,249,.13);
+  color:#8cecf5;
+}
+body:not(.mission-mode) .hero{
+  display:flex;
+  align-items:center;
+  gap:24px;
+  margin:0 0 14px;
+  padding:clamp(22px,3vw,34px);
+  border:1px solid rgba(130,166,220,.2);
+  border-radius:22px;
+  background:linear-gradient(115deg,rgba(30,51,91,.88),rgba(14,25,48,.94) 72%);
+  box-shadow:0 16px 44px rgba(0,0,0,.16);
+}
+body:not(.mission-mode) .hero > div:first-child{min-width:0;flex:1}
+body:not(.mission-mode) .welcome-review-row{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px 18px;
+  margin-bottom:12px;
+}
+body:not(.mission-mode) .welcome-review-row h1{
+  margin:0;
+  max-width:760px;
+  font-size:clamp(1.8rem,3.5vw,2.8rem);
+  line-height:1.08;
+  letter-spacing:-.045em;
+}
+body:not(.mission-mode) .welcome-trustpilot{
+  flex:0 1 230px;
+  max-width:230px;
+  overflow:hidden;
+}
+body:not(.mission-mode) .hero > div:first-child > p{
+  max-width:760px;
+  color:#c0cde3;
+  font-size:.96rem;
+  line-height:1.65;
+}
+body:not(.mission-mode) .hero .rank{
+  flex:0 0 auto;
+  min-width:118px;
+  padding:13px 16px;
+  border:1px solid rgba(255,209,102,.24);
+  border-radius:15px;
+  background:rgba(8,17,35,.52);
+  box-shadow:none;
+}
+body:not(.mission-mode) .accessibility-panel{
+  display:grid;
+  grid-template-columns:minmax(160px,1fr) minmax(180px,.8fr) auto;
+  align-items:center;
+  gap:10px 18px;
+  margin:0 0 22px;
+  padding:13px 17px;
+  border-radius:15px;
+  background:rgba(14,27,51,.72);
+}
+body:not(.mission-mode) .accessibility-panel h3{
+  margin:0;
+  font-size:.9rem;
+}
+body:not(.mission-mode) .accessibility-panel > label{
+  margin:0;
+  font-size:.8rem;
+  color:#b9c8e0;
+}
+body:not(.mission-mode) .accessibility-panel .accessibility-select{
+  min-height:38px;
+  width:100%;
+  max-width:240px;
+}
+body:not(.mission-mode) .accessibility-panel .accessibility-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  grid-column:3;
+  grid-row:1 / span 2;
+}
+body:not(.mission-mode) .accessibility-panel .accessibility-actions .btn{
+  min-height:38px;
+  padding:8px 11px;
+  font-size:.78rem;
+}
+@media(max-width:900px){
+  body:not(.mission-mode) .ff-site-header{align-items:flex-start;flex-direction:column;gap:12px}
+  body:not(.mission-mode) .ff-site-header .header-actions{width:100%;justify-content:flex-start}
+  body:not(.mission-mode) .ff-site-header .account-bar{justify-content:flex-start}
+  body:not(.mission-mode) .ff-site-header .account-bar #accountStatus{text-align:left}
+}
+@media(max-width:650px){
+  body:not(.mission-mode) main{width:calc(100% - 24px);padding-top:14px}
+  body:not(.mission-mode) .ff-site-header .header-actions{align-items:flex-start;flex-direction:column}
+  body:not(.mission-mode) .ff-site-header .account-bar{display:flex;flex-wrap:wrap}
+  body:not(.mission-mode) .ff-site-header .account-bar #accountStatus{flex:1 0 100%;max-width:none}
+  body:not(.mission-mode) .site-nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  body:not(.mission-mode) .site-nav::-webkit-scrollbar{display:none}
+  body:not(.mission-mode) .site-nav a{flex:0 0 auto}
+  body:not(.mission-mode) .hero{align-items:flex-start;flex-direction:column;gap:16px;padding:20px}
+  body:not(.mission-mode) .welcome-review-row{align-items:flex-start;flex-direction:column}
+  body:not(.mission-mode) .welcome-trustpilot{max-width:100%;width:230px}
+  body:not(.mission-mode) .hero .rank{align-self:flex-start;min-width:0}
+  body:not(.mission-mode) .accessibility-panel{grid-template-columns:1fr;gap:9px}
+  body:not(.mission-mode) .accessibility-panel .accessibility-actions{grid-column:auto;grid-row:auto}
+}
+@media(prefers-reduced-motion:reduce){
+  body:not(.mission-mode) .site-nav a{transition:none}
+}
