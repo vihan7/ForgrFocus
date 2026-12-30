@@ -1632,3 +1632,10 @@ html[data-ff-host="login"] .auth-panel #emailAuthFields[hidden] {
   .footer-grid{grid-template-columns:1fr}
   .footer-group-links{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.social-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px 17px;margin:0 0 22px;border-radius:14px;background:#b9dff0;color:#101827}
+.social-wordmark{font-weight:900;letter-spacing:.02em;color:#101827;text-decoration:none}
+.social-icons{display:flex;align-items:center;gap:12px}
+.social-icons a{display:grid;place-items:center;min-width:36px;height:34px;padding:0 8px;border-radius:8px;background:#fff;color:#111827;font-weight:900;text-decoration:none}
+.social-icons a:first-child{font-size:1.25rem}
+@media(max-width:520px){.social-panel{padding:11px 13px}.social-wordmark{font-size:.92rem}}
