@@ -173,23 +173,23 @@
 
 <main>
 
-<header>
+<header class="ff-site-header">
   <div class="brand">
     <span class="logo">F</span>FOCUSFORGE
     <span style="color:var(--cyan)">QUEST</span>
   </div>
   <div class="header-actions">
-    <button class="btn secondary" id="installAppBtn" type="button" hidden>⬇ Install App</button>
     <span class="badge">CAMPAIGN MODE</span>
-    <div class="account-bar">
+    <button class="btn secondary" id="installAppBtn" type="button" hidden>⬇ Install App</button>
+    <div class="account-bar" aria-label="Player account actions">
       <span id="accountStatus">Playing as guest — World 1 is free.</span>
-      <button class="btn secondary" id="showAuth">Sign in / Create account</button>
-      <button class="btn primary" id="showMultiplayer" hidden>👥 Play Multiplayer</button>
-      <button class="btn secondary" id="viewLeaderboard">🏆 Leaderboard</button>
+      <button class="btn secondary" id="showAuth" type="button">Sign in / Create account</button>
+      <button class="btn primary" id="showMultiplayer" type="button" hidden>👥 Play Multiplayer</button>
+      <button class="btn secondary" id="viewLeaderboard" type="button">🏆 Leaderboard</button>
       <button class="btn secondary" id="editProfileBtn" type="button" hidden>👤 My Profile</button>
-      <span class="profile-header-chip" id="profileHeaderChip">🧠 Player</span>
+      <span class="profile-header-chip" id="profileHeaderChip" hidden>🧠 Player</span>
       <a class="btn secondary" id="adminConsoleBtn" href="/admin/" hidden>⚙ Admin Console</a>
-      <button class="btn secondary" id="logoutBtn" hidden>Log out</button>
+      <button class="btn secondary" id="logoutBtn" type="button" hidden>Log out</button>
     </div>
   </div>
 </header>
@@ -566,20 +566,37 @@
 
 
 
-<footer>
-  Progress is saved in this browser on this device. Improving your game score does not prove that everyday attention has improved.
-  <nav class="footer-links" aria-label="Legal and contact links">
-    <a href="/about/terms-conditions/">Terms &amp; Conditions</a>
-    <a href="/about/privacy/">Privacy Notice</a>
-    <a href="/contact/">Contact Us</a>
-    <a href="/focus-games/">About focus games</a>
-    <a href="/about/">About</a>
-    <a href="https://aboutdeveloper.focusforger.com/">Meet the Developer</a>
-    <a href="https://github.com/vihan7" target="_blank" rel="me noopener noreferrer">GitHub</a>
-    <a href="/email-preferences/">Email preferences</a>
-    <a href="/how-to-play/">How to play</a>
-    <a href="/experiment/">The experiment</a>
-  </nav>
+<footer class="site-footer">
+  <div class="footer-grid">
+    <section class="footer-group" aria-labelledby="footer-explore-title">
+      <h2 id="footer-explore-title">Explore</h2>
+      <nav class="footer-group-links" aria-label="Explore FocusForger">
+        <a href="#game">Play the game</a>
+        <a href="/how-to-play/">How to play</a>
+        <a href="/focus-games/">Puzzle guides</a>
+        <a href="/experiment/">The experiment</a>
+      </nav>
+    </section>
+    <section class="footer-group" aria-labelledby="footer-project-title">
+      <h2 id="footer-project-title">The project</h2>
+      <nav class="footer-group-links" aria-label="About FocusForger">
+        <a href="/about/">About FocusForger</a>
+        <a href="https://aboutdeveloper.focusforger.com/">Meet the developer</a>
+        <a href="https://github.com/vihan7" target="_blank" rel="me noopener noreferrer">GitHub</a>
+        <a href="/contact/">Contact and support</a>
+      </nav>
+    </section>
+    <section class="footer-group" aria-labelledby="footer-policies-title">
+      <h2 id="footer-policies-title">Policies and preferences</h2>
+      <nav class="footer-group-links" aria-label="Policies and preferences">
+        <a href="/about/terms-conditions/">Terms and conditions</a>
+        <a href="/about/privacy/">Privacy notice</a>
+        <a href="/email-preferences/">Email preferences</a>
+      </nav>
+    </section>
+  </div>
+  <p class="footer-disclaimer">Progress is saved in this browser on this device unless you use an account feature that syncs it.</p>
+  <p class="footer-disclaimer">FocusForger is a puzzle game. Scores describe performance in the game and do not prove changes in everyday attention, learning, or other abilities.</p>
 </footer>
 
 </main>
