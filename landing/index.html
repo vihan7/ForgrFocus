@@ -51,12 +51,29 @@
       .world-scene.cinematic .world{min-height:120px}
     }
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}main>section.cinematic{min-height:auto}main>section.cinematic>.wrap{position:relative;top:auto;height:auto;min-height:0;padding-top:70px;padding-bottom:70px}.hero.cinematic>.wrap{padding-top:70px}.hero.cinematic .preview,.showcase.cinematic .demo-board,.world-scene.cinematic .world{transform:none;opacity:1}*,*:before,*:after{animation:none!important;transition:none!important}}
-  <style>.nav-menu{position:relative}.nav-menu summary{list-style:none;cursor:pointer;color:#c5d0e2;font-size:.9rem}.nav-menu summary::-webkit-details-marker{display:none}.nav-menu summary:after{content:"⌄";margin-left:6px}.menu-panel{position:absolute;top:calc(100% + 12px);left:-15px;z-index:80;min-width:220px;padding:10px;border:1px solid rgba(190,207,235,.2);border-radius:12px;background:#172641;box-shadow:0 18px 40px #0006;display:grid;gap:2px}.menu-panel a,.menu-panel span{padding:9px 11px;border-radius:7px;color:#cbd8e9;text-decoration:none;font-size:.86rem}.menu-panel a:hover{background:#263e5e;color:#fff}.usecase-menu span{cursor:default}.product-card{display:block;text-decoration:none;transition:transform .2s,border-color .2s}.product-card:hover{transform:translateY(-4px);border-color:#9ccbd8}.card-link{display:inline-block;margin-top:16px;color:#b9dff0;font-size:.84rem;font-weight:800}.social-panel{display:flex;justify-content:space-between;align-items:center;padding:13px 17px;margin-bottom:22px;border-radius:14px;background:#b9dff0;color:#101827}.social-wordmark{font-weight:900;color:#101827;text-decoration:none}.social-icons{display:flex;gap:12px}.social-icons a{display:grid;place-items:center;min-width:36px;height:34px;padding:0 8px;border-radius:8px;background:#fff;color:#111827;font-weight:900;text-decoration:none}.social-icons svg{width:20px;height:20px;fill:currentColor}@media(max-width:760px){.nav{gap:12px;flex-wrap:wrap}.menu-panel{left:0}.nav-menu summary{padding:8px 0}}@media(max-width:430px){.social-panel{padding:11px 13px}}</style></style>
+  .nav-menu{position:relative;display:flex;align-items:center}
+.nav-menu summary{display:flex;align-items:center;list-style:none;cursor:pointer;color:#c5d0e2;font-size:.9rem;white-space:nowrap}
+.nav-menu summary::-webkit-details-marker{display:none}
+.nav-menu summary:after{content:"⌄";margin-left:6px}
+.menu-panel{position:absolute;top:100%;left:0;z-index:80;min-width:220px;padding:10px;border:1px solid rgba(190,207,235,.2);border-radius:0 0 12px 12px;background:#172641;box-shadow:0 18px 40px #0006;display:grid;gap:2px}
+.menu-panel a,.menu-panel span{padding:9px 11px;border-radius:7px;color:#cbd8e9;text-decoration:none;font-size:.86rem}
+.menu-panel a:hover{background:#263e5e;color:#fff}
+.usecase-menu span{cursor:default}
+.product-card{display:block;text-decoration:none;transition:transform .2s,border-color .2s}
+.product-card:hover{transform:translateY(-4px);border-color:#9ccbd8}
+.card-link{display:inline-block;margin-top:16px;color:#b9dff0;font-size:.84rem;font-weight:800}
+.social-panel{position:relative;left:50%;transform:translateX(-50%);width:100vw;display:flex;justify-content:space-between;align-items:center;padding:13px max(22px,calc((100vw - 1120px)/2));margin:0 0 22px;border-radius:0;background:#c5e5f2;color:#101827}
+.social-wordmark{font-weight:900;color:#101827;text-decoration:none}
+.social-icons{display:flex;gap:12px}
+.social-icons a{display:grid;place-items:center;min-width:36px;height:34px;padding:0 8px;border-radius:8px;background:#fff;color:#111827;font-weight:900;text-decoration:none}
+.social-icons svg{width:20px;height:20px;fill:currentColor}
+@media(max-width:760px){.nav{gap:12px;flex-wrap:wrap}.menu-panel{left:0}.nav-menu summary{padding:8px 0}}
+@media(max-width:430px){.social-panel{padding:11px 22px}}</style>
 </head>
 <body>
 <header class="wrap topbar">
   <a class="brand" href="/" aria-label="FocusForger home"><span class="mark">F</span>FOCUSFORGER</a>
-  <nav class="nav" aria-label="Main navigation"><details class="nav-menu"><summary>Features</summary><div class="menu-panel"><a href="/focus-games/">Puzzle challenges</a><a href="/study-timer/">Study timer</a><a href="/pomodoro-timer/">Pomodoro timer</a><a href="/exam-countdown/">Exam countdown</a><a href="/study-planner/">Study planner</a><a href="/focus-music/">Study sound guide</a><a href="/student-tools/">All student tools</a></div></details><details class="nav-menu"><summary>Use cases</summary><div class="menu-panel usecase-menu"><span>Short puzzle breaks</span><span>Planning a study session</span><span>Organizing assignments</span><span>Tracking upcoming dates</span><span>Choosing a study environment</span></div></details><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://aboutdeveloper.focusforger.com/">Developer</a><a class="btn secondary" href="https://game.focusforger.com/">Play the game</a></nav>
+  <nav class="nav" aria-label="Main navigation"><details class="nav-menu"><summary>Features</summary><div class="menu-panel"><a href="/landing/puzzle-challenges/">Puzzle challenges</a><a href="/landing/study-timer/">Study timer</a><a href="/landing/pomodoro-timer/">Pomodoro timer</a><a href="/landing/exam-countdown/">Exam countdown</a><a href="/landing/study-planner/">Study planner</a><a href="/landing/study-sound-guide/">Study sound guide</a><a href="/landing/student-tools/">All student tools</a></div></details><details class="nav-menu"><summary>Use cases</summary><div class="menu-panel usecase-menu"><span>Short puzzle breaks</span><span>Planning a study session</span><span>Organizing assignments</span><span>Tracking upcoming dates</span><span>Choosing a study environment</span></div></details><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://aboutdeveloper.focusforger.com/">Developer</a><a class="btn secondary" href="https://game.focusforger.com/">Play the game</a></nav>
 </header>
 <main>
   <section class="hero cinematic" data-scroll-scene="hero"><div class="wrap">
@@ -75,9 +92,9 @@
   <section class="section" id="features"><div class="wrap">
     <div class="intro"><div class="eyebrow">WHAT YOU CAN EXPLORE</div><h2>More than one kind of puzzle.</h2><p>FocusForger combines several short challenge formats in one campaign. Each mission gives you a rule to understand and a board to solve.</p></div>
     <div class="cards product-cards">
-      <a class="card product-card" href="/focus-games/"><div class="symbol">⌕</div><h3>Visual-search missions</h3><p>Scan a board, spot a target, and distinguish it from similar-looking decoys.</p><span class="card-link">Explore puzzle challenges ↗</span></a>
-      <a class="card product-card" href="/study-timer/"><div class="symbol">◷</div><h3>Study timer</h3><p>Set a manageable work interval, pause when needed, and keep a simple session record.</p><span class="card-link">Explore the timer ↗</span></a>
-      <a class="card product-card" href="/study-planner/"><div class="symbol">▤</div><h3>Study planner</h3><p>Turn larger assignments into clear steps and a practical checklist.</p><span class="card-link">Explore the planner ↗</span></a><a class="card product-card" href="/pomodoro-timer/"><div class="symbol">◴</div><h3>Pomodoro timer</h3><p>Try a flexible work-and-break rhythm that can be adjusted to the task.</p><span class="card-link">Explore the routine ↗</span></a><a class="card product-card" href="/exam-countdown/"><div class="symbol">◷</div><h3>Exam countdown</h3><p>Keep an upcoming date visible while planning preparation steps.</p><span class="card-link">Explore the countdown ↗</span></a><a class="card product-card" href="/focus-music/"><div class="symbol">♫</div><h3>Study sound guide</h3><p>Compare quiet and optional background sound for different tasks.</p><span class="card-link">Explore the guide ↗</span></a>
+      <a class="card product-card" href="/landing/puzzle-challenges/"><div class="symbol">⌕</div><h3>Visual-search missions</h3><p>Scan a board, spot a target, and distinguish it from similar-looking decoys.</p><span class="card-link">Explore puzzle challenges ↗</span></a>
+      <a class="card product-card" href="/landing/study-timer/"><div class="symbol">◷</div><h3>Study timer</h3><p>Set a manageable work interval, pause when needed, and keep a simple session record.</p><span class="card-link">Explore the timer ↗</span></a>
+      <a class="card product-card" href="/landing/study-planner/"><div class="symbol">▤</div><h3>Study planner</h3><p>Turn larger assignments into clear steps and a practical checklist.</p><span class="card-link">Explore the planner ↗</span></a><a class="card product-card" href="/landing/pomodoro-timer/"><div class="symbol">◴</div><h3>Pomodoro timer</h3><p>Try a flexible work-and-break rhythm that can be adjusted to the task.</p><span class="card-link">Explore the routine ↗</span></a><a class="card product-card" href="/landing/exam-countdown/"><div class="symbol">◷</div><h3>Exam countdown</h3><p>Keep an upcoming date visible while planning preparation steps.</p><span class="card-link">Explore the countdown ↗</span></a><a class="card product-card" href="/landing/study-sound-guide/"><div class="symbol">♫</div><h3>Study sound guide</h3><p>Compare quiet and optional background sound for different tasks.</p><span class="card-link">Explore the guide ↗</span></a>
     </div>
   </div></section>
   <section class="section alt" id="how"><div class="wrap">
@@ -108,6 +125,15 @@
 <footer class="footer"><div class="wrap"><div class="social-panel"><a class="social-wordmark" href="https://focusforger.com/">FocusForgeQuest</a><div class="social-icons"><a href="https://www.youtube.com/channel/UCmPXmY6XUoOipcDgJEEFr7w" aria-label="YouTube" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/></svg></a><a href="https://forgez.itch.io/forgrfocus" aria-label="itch.io" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 2.8C1.4 4.2.4 6 .4 8.2v8.1c0 2.1 1 3.9 2.8 5.1 1.2.8 2.6 1.1 4.1 1.1h9.4c1.5 0 2.9-.3 4.1-1.1 1.8-1.2 2.8-3 2.8-5.1V8.2c0-2.2-1-4-2.8-5.4C19.4 1.7 18 1.2 16.4 1.2H7.6c-1.6 0-3 .5-4.4 1.6Zm3.5 5.1h10.6c.8 0 1.2.4 1.2 1.1v1.2c0 .7-.4 1.1-1.2 1.1H6.7c-.8 0-1.2-.4-1.2-1.1V9c0-.7.4-1.1 1.2-1.1Zm1 5.2h2.1v4.3H7.7v-4.3Zm6.5 0h2.1v4.3h-2.1v-4.3Z"/></svg></a></div></div><div class="footer-inner"><a class="brand" href="/"><span class="mark">F</span>FOCUSFORGER</a><nav class="footer-links" aria-label="Footer navigation"><a href="https://game.focusforger.com/">Play</a><a href="/how-to-play/">How to play</a><a href="/about/">About</a><a href="/about/privacy/">Privacy</a><a href="/about/terms-conditions/">Terms</a><a href="/contact/">Contact</a><a href="https://aboutdeveloper.focusforger.com/">Developer</a></nav></div><p class="disclaimer">FocusForger is a puzzle game. Performance in the game does not prove improvement in everyday attention or other abilities.</p><p class="disclaimer">© FocusForger. All rights reserved.</p></div></footer>
 <script>
 (function(){
+  const menus=Array.from(document.querySelectorAll('.nav-menu'));
+  menus.forEach(function(menu){
+    const summary=menu.querySelector('summary');
+    menu.addEventListener('mouseenter',function(){menus.forEach(function(other){if(other!==menu)other.open=false;});menu.open=true;});
+    menu.addEventListener('mouseleave',function(){menu.open=false;});
+    menu.addEventListener('focusin',function(){menu.open=true;});
+    menu.addEventListener('focusout',function(event){if(!menu.contains(event.relatedTarget))menu.open=false;});
+    summary.addEventListener('click',function(event){event.preventDefault();menu.open=!menu.open;});
+  });
   const scenes=Array.from(document.querySelectorAll('[data-scroll-scene]'));
   let ticking=false;
   function updateScenes(){
